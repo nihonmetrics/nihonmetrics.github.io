@@ -93,6 +93,8 @@ class StaticSiteTests(unittest.TestCase):
         self.assertNotIn("Demo A", html)
         self.assertNotIn("Demo B", html)
         self.assertIn("No example values, estimated counts or file links are shown.", html)
+        self.assertIn("JavaScript is disabled.", html)
+        self.assertIn("No official dataset is published.", html)
         self.assertEqual(json.loads((root / "release-index.json").read_text()), {
             "schema": "nihonmetrics.publisher-awaiting-release.v1", "releases": []
         })

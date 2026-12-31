@@ -76,7 +76,7 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("searchbox").fill("人口推計")
         expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
         self.page.get_by_role("searchbox").fill("")
-        self.page.get_by_role("link", name="Explore dataset").click()
+        self.page.get_by_role("link", name="Explore dataset", exact=True).click()
         expect(self.page.locator("#chart-panel")).to_be_visible()
         self.page.get_by_role("button", name="Table", exact=True).click()
         expect(self.page.locator("#table-panel")).to_be_visible()
@@ -159,7 +159,10 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#languages")).to_be_hidden()
         expect(page.locator("#chart-panel")).to_be_visible()
         expect(page.locator(".download-formats a")).to_have_count(0)
-        expect(page.locator("noscript")).to_contain_text("No official dataset is published.")
+        expect(page.locator("#availability-note")).to_be_visible()
+        expect(page.locator("#availability-note")).to_contain_text("No verified release is available.")
+        expect(page.locator(".download-formats")).to_contain_text("Not available")
+        expect(page.locator("noscript")).to_have_count(1)
         context.close()
 
 
