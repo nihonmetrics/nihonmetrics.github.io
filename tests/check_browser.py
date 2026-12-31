@@ -1,0 +1,170 @@
+"""Optional local browser integration tests against the actual static HTTP entry.
+Requires Python Playwright and Chromium. No account, paid service, source data,
+or external request is needed. The protected site-checks entry is check_site.py.
+"""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import shutil
+import threading
+import unittest
+from playwright.sync_api import sync_playwright, expect
+
+public = Path(__file__).resolve().parents[1] / "public"
+browser_bin = os.environ.get("CHROMIUM_BIN") or shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+screenshot_dir = os.environ.get("NIHONMETRICS_SCREENSHOTS")
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(public)))
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}/"
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path=browser_bin, headless=True, args=["--no-sandbox"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join()
+
+    def setUp(self):
+        self.context = self.browser.new_context(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
+        self.page = self.context.new_page()
+        self.errors = []
+        self.requests = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("request", lambda request: self.requests.append(request.url))
+
+    def tearDown(self):
+        self.context.close()
+
+    def open(self):
+        self.page.goto(self.url, wait_until="networkidle")
+        expect(self.page.locator("#languages")).to_be_visible()
+
+    def assert_no_data(self):
+        expect(self.page.locator("[download], canvas, meter, table")).to_have_count(0)
+        expect(self.page.locator(".download-formats a, .download-formats button")).to_have_count(0)
+        self.assertEqual(self.errors, [])
+        self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
+
+    def assert_no_overflow(self):
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),
+                        f"viewport overflow: {self.page.viewport_size}")
+
+    def test_desktop_search_and_source_workspace(self):
+        self.open()
+        self.assert_no_overflow()
+        expect(self.page.get_by_role("heading", name="Japan, in data.")).to_be_visible()
+        expect(self.page.locator("[data-dataset]:visible")).to_have_count(4)
+        self.page.get_by_role("searchbox", name="Find a dataset").fill("census")
+        expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
+        self.page.get_by_role("searchbox").fill("zzz-no-dataset")
+        expect(self.page.locator("#no-results")).to_be_visible()
+        self.page.get_by_role("searchbox").fill("人口推計")
+        expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
+        self.page.get_by_role("searchbox").fill("")
+        self.page.get_by_role("link", name="Explore dataset", exact=True).click()
+        expect(self.page.locator("#chart-panel")).to_be_visible()
+        self.page.get_by_role("button", name="Table", exact=True).click()
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        expect(self.page.locator("#chart-panel")).to_be_hidden()
+        self.page.get_by_role("button", name="Chart", exact=True).click()
+        expect(self.page.locator("#table-panel")).to_be_hidden()
+        self.assert_no_data()
+        if screenshot_dir:
+            self.page.evaluate("window.scrollTo(0,0)")
+            self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-desktop.png"), full_page=True)
+
+    def test_four_languages_and_mobile_layout(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open()
+        for lang, title in (("ja","データで知る、日本。"),("zh","用数据认识日本。"),("ko","데이터로 보는 일본."),("en","Japan, in data.")):
+            self.page.locator(f'[data-language="{lang}"]').click()
+            expect(self.page.locator("html")).to_have_attribute("lang",lang)
+            expect(self.page.get_by_role("heading",name=title)).to_be_visible()
+            expect(self.page.locator(f'[data-language="{lang}"]')).to_have_attribute("aria-pressed","true")
+            if lang == "en":
+                expect(self.page.locator("#translation-note")).to_be_hidden()
+            else:
+                expect(self.page.locator("#translation-note")).to_be_visible()
+            self.assert_no_overflow()
+            self.page.set_viewport_size({"width":320,"height":750})
+            self.assert_no_overflow()
+            self.page.set_viewport_size({"width":390,"height":844})
+        # Smallest tested viewport, with reduced motion enabled.
+        self.page.set_viewport_size({"width":320,"height":750})
+        self.assert_no_overflow()
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assert_no_data()
+        if screenshot_dir:
+            self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-mobile.png"), full_page=True)
+
+    def test_keyboard_skip_search_language_and_view(self):
+        self.open()
+        self.page.keyboard.press("Tab")
+        expect(self.page.locator(".skip-link")).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#main")).to_be_focused()
+        search = self.page.get_by_role("searchbox")
+        search.focus()
+        self.page.keyboard.type("life")
+        expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
+        lang = self.page.locator('[data-language="ja"]')
+        lang.focus()
+        self.page.keyboard.press("Space")
+        expect(self.page.locator("html")).to_have_attribute("lang","ja")
+        tab = self.page.locator('[data-view="table"]')
+        tab.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        expect(tab).to_be_focused()
+        self.assert_no_data()
+
+    def test_nonempty_index_is_denied_even_if_claiming_approval(self):
+        self.page.route("**/release-index.json", lambda route: route.fulfill(
+            json={"schema":"nihonmetrics.publisher-awaiting-release.v1","releases":[{"publication_enabled":True,"classification":"official","path":"sample.csv.gz"}]}))
+        self.open()
+        expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
+        expect(self.page.locator("#availability-note")).to_contain_text("could not be verified")
+        self.page.locator('[data-language="ko"]').click()
+        expect(self.page.locator("#release-status")).to_have_text("공개 상태 확인 불가")
+        self.assert_no_data()
+
+    def test_missing_and_malformed_state_fail_closed(self):
+        for body, status in (("not json",200),("not found",404)):
+            self.page.route("**/release-index.json",lambda route: route.fulfill(body=body,status=status,content_type="application/json"))
+            self.open()
+            expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
+            self.assert_no_data()
+            self.page.unroute("**/release-index.json")
+
+    def test_no_javascript_preserves_honest_content(self):
+        context = self.browser.new_context(java_script_enabled=False)
+        page = context.new_page()
+        page.goto(self.url)
+        expect(page.get_by_role("heading",name="Japan, in data.")).to_be_visible()
+        expect(page.locator("#languages")).to_be_hidden()
+        expect(page.locator("#chart-panel")).to_be_visible()
+        expect(page.locator(".download-formats a")).to_have_count(0)
+        expect(page.locator("#availability-note")).to_be_visible()
+        expect(page.locator("#availability-note")).to_contain_text("No verified release is available.")
+        expect(page.locator(".download-formats")).to_contain_text("Not available")
+        expect(page.locator("noscript")).to_have_count(1)
+        context.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -12,3 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/check_site.py
+      - name: Install pinned browser test driver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nihonmetrics-browser"
+          "$RUNNER_TEMP/nihonmetrics-browser/bin/python" -m pip install --disable-pip-version-check playwright==1.62.0
+      - name: Test real responsive site with runner Chrome
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -n "$browser"
+          CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py
