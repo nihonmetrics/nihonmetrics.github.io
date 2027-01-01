@@ -144,6 +144,7 @@ class BrowserTests(unittest.TestCase):
                 expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
             if lang == "ja":
                 expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
+                self.shot("population-ja-mobile.png")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":320,"height":750})
             self.assert_no_overflow()

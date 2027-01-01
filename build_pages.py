@@ -43,9 +43,9 @@ def header(route):
       </nav>
       <div class="languages" role="group" aria-label="Language" data-i18n-aria="language" id="languages" hidden>
         <button type="button" data-language="en" lang="en" aria-pressed="true" aria-label="English">EN</button>
-        <button type="button" data-language="ja" lang="ja" aria-pressed="false" aria-label="日本語">日本語</button>
-        <button type="button" data-language="zh" lang="zh" aria-pressed="false" aria-label="中文">中文</button>
-        <button type="button" data-language="ko" lang="ko" aria-pressed="false" aria-label="한국어">한국어</button>
+        <button type="button" data-language="ja" lang="ja" aria-pressed="false" aria-label="日本語" title="Japanese">JA</button>
+        <button type="button" data-language="zh" lang="zh" aria-pressed="false" aria-label="中文" title="Chinese">ZH</button>
+        <button type="button" data-language="ko" lang="ko" aria-pressed="false" aria-label="한국어" title="Korean">KO</button>
       </div>
     </div>
   </header>'''
