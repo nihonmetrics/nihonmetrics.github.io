@@ -5,6 +5,7 @@ or external request is needed. The protected site-checks entry is check_site.py.
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+import json
 from pathlib import Path
 import shutil
 import threading
@@ -55,6 +56,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#languages")).to_be_visible()
 
     def assert_verified(self):
+        self.page.locator('[data-edition="annual"]').click()
         expect(self.page.locator("#release-status")).to_contain_text("v1")
         expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
         expect(self.page.locator("#table-data tbody tr")).to_have_count(4)
@@ -73,7 +75,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#edition-timeline summary span").all_text_contents(),[
             "Original annual edition · 2022-04-15","Original annual edition · 2023-04-12",
             "Original annual edition · 2024-04-12","Original annual edition · 2025-04-14"])
-        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(1)
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(2)
         self.assertEqual(self.errors, [])
         self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
 
@@ -141,9 +143,9 @@ class BrowserTests(unittest.TestCase):
             expect(self.page.locator("html")).to_have_attribute("lang",lang)
             if lang in ("zh","ko"):
                 expect(self.page.locator("#population")).to_have_attribute("lang","en")
-                expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
+                expect(self.page.locator("#population-title")).to_have_text("Total population — 2024 historical table")
             if lang == "ja":
-                expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
+                expect(self.page.locator("#population-title")).to_have_text("総人口（2024年人口推計の時系列表）")
                 self.shot("population-ja-mobile.png")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":320,"height":750})
@@ -234,6 +236,7 @@ class BrowserTests(unittest.TestCase):
         self.page.route("**/release-index.json", lambda route: route.fulfill(
             json={"schema":"nihonmetrics.publisher-awaiting-release.v1","releases":[{"publication_enabled":True,"classification":"official","path":"sample.csv.gz"}]}))
         self.open()
+        self.page.locator('[data-edition="annual"]').click()
         expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
         expect(self.page.locator("#availability-note")).to_contain_text("could not be verified")
         self.page.locator('[data-language="ko"]').click()
@@ -244,6 +247,7 @@ class BrowserTests(unittest.TestCase):
         for body, status in (("not json",200),("not found",404)):
             self.page.route("**/release-index.json",lambda route: route.fulfill(body=body,status=status,content_type="application/json"))
             self.open()
+            self.page.locator('[data-edition="annual"]').click()
             expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
             self.assert_no_data()
             self.page.unroute("**/release-index.json")
@@ -255,10 +259,84 @@ class BrowserTests(unittest.TestCase):
                 self.page.route(pattern,lambda route:route.fulfill(
                     status=status,body="corrupt",content_type="application/json"))
                 self.open()
+                self.page.locator('[data-edition="annual"]').click()
                 expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
                 expect(self.page.locator("#availability-note")).to_contain_text("could not be verified")
                 self.assert_no_data()
                 self.page.unroute(pattern)
+
+    def assert_historical(self):
+        self.page.locator('[data-edition="historical"]').click()
+        expect(self.page.locator("#release-status")).to_contain_text("v1")
+        expect(self.page.locator("#chart-data .point-list button")).to_have_count(25)
+        expect(self.page.locator("#table-data tbody tr")).to_have_count(25)
+        facts=json.loads((public/"releases/population-history-ja-corrected-v1/facts.json").read_text())
+        rows=self.page.locator("#table-data tbody tr")
+        self.assertEqual(rows.locator("th").all_text_contents(),[f["reference_date"] for f in facts])
+        self.assertEqual(rows.locator("td[data-value]").all_text_contents(),[f'{f["value"]:,}' for f in facts])
+        points=self.page.locator("#chart-data .point-list button")
+        self.assertEqual(points.evaluate_all("(items)=>items.map(x=>[x.dataset.period,Number(x.dataset.value),x.dataset.boundary])"),
+            [[f["period_id"],f["value"],f["methodology_boundary"]] for f in facts])
+        expect(self.page.locator("#chart-data .point-mark.census_benchmark[data-value]")).to_have_count(5)
+        expect(self.page.locator("#chart-data .point-mark.estimate_transition[data-value]")).to_have_count(5)
+        expect(self.page.locator("#edition-timeline li")).to_have_count(10)
+        expect(self.page.locator("#verified-details")).to_contain_text("2025-04-14")
+        expect(self.page.locator("#verified-details")).to_contain_text("1,000 persons")
+        expect(self.page.locator("#verified-details")).to_contain_text("No automatic comparisons")
+        expect(self.page.locator("#history")).to_contain_text("1920–1999 and 2025 onward")
+        for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
+            expect(self.page.locator(f'#download-formats a[href$="/{name}"]')).to_have_attribute(
+                "href","https://github.com/nihonmetrics/demographics/releases/download/population-history-ja-corrected-v1/"+name)
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(2)
+        self.assert_no_overflow()
+
+    def test_historical_default_switch_roundtrip_and_mobile_keyboard(self):
+        self.open()
+        expect(self.page.locator('[data-edition="historical"]')).to_have_attribute("aria-pressed","true")
+        self.assert_historical()
+        self.shot("historical-desktop.png")
+        self.assert_verified()
+        self.assert_historical()
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assert_no_overflow()
+        first=self.page.locator("#chart-data .point-list button").first
+        first.focus()
+        expect(first).to_be_focused()
+        expect(self.page.locator(".point-readout")).to_contain_text("2000")
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator(".point-readout")).to_contain_text("Census benchmark")
+        table=self.page.locator('[data-view="table"]')
+        table.focus();self.page.keyboard.press("Enter")
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        self.assert_no_overflow()
+        summary=self.page.locator("#edition-timeline summary").first
+        summary.focus();self.page.keyboard.press("Enter")
+        expect(self.page.locator("#edition-timeline details").first).to_have_attribute("open","")
+        expect(self.page.get_by_role("link",name="Official Table 2",exact=True)).to_be_visible()
+        original=self.page.locator('[data-edition="annual"]')
+        original.focus();self.page.keyboard.press("Space")
+        self.assert_verified()
+        self.assert_historical()
+        self.page.locator('[data-view="chart"]').click()
+        self.shot("historical-mobile.png")
+        self.page.set_viewport_size({"width":320,"height":750})
+        self.assert_no_overflow()
+        self.assertEqual(self.errors,[])
+
+    def test_historical_corruption_fails_closed_without_hiding_annual(self):
+        for path in ("history-index.json","releases/population-history-ja-corrected-v1/manifest.json",
+                     "releases/population-history-ja-corrected-v1/facts.json"):
+            pattern="**/"+path
+            self.page.route(pattern,lambda route:route.fulfill(status=200,body="corrupt",content_type="application/json"))
+            self.open()
+            expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
+            self.assert_no_data()
+            self.page.locator('[data-edition="annual"]').click()
+            expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(1)
+            self.page.locator('[data-edition="historical"]').click()
+            self.assert_no_data()
+            self.page.unroute(pattern)
 
     def test_no_javascript_preserves_honest_content(self):
         context = self.browser.new_context(java_script_enabled=False)

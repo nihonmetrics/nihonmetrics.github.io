@@ -8,7 +8,7 @@ PUBLIC = ROOT / "public"
 ROUTES = {
     "/": ("NihonMetrics — Japan, in data.", "Discover Japan's official aggregate statistics, with exact sources and verified releases.", ("home",)),
     "/datasets/": ("Explore Data | NihonMetrics", "Search official Japanese aggregate statistics and distinguish published datasets from candidates.", ("catalog_intro", "catalog", "roadmap")),
-    "/datasets/population/": ("Population Research Dashboard | NihonMetrics", "Explore the verified 2021–2024 national October 1 population totals, source editions and versioned downloads.", ("population_intro", "population", "history")),
+    "/datasets/population/": ("Population Research Dashboard | NihonMetrics", "Explore the verified national October 1 population totals: separate 2000–2024 historical and 2021–2024 annual editions, source archive and downloads.", ("population_intro", "population", "history")),
     "/reports/": ("Insights & Reports | NihonMetrics", "Evidence-backed research and report publication status.", ("reports",)),
     "/methods/": ("Engineering & Methods | NihonMetrics", "Trace source rights, validation, immutable release and protected website deployment.", ("engineering", "methodology")),
     "/about/": ("About & Contribute | NihonMetrics", "About the independent public-interest Japanese statistics project and how to contribute.", ("about",)),
