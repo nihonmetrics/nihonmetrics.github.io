@@ -1,0 +1,49 @@
+<section id="catalog" class="section catalog" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="catalogKicker">Data catalog</p>
+          <h2 id="catalog-title" data-i18n="catalogTitle">Explore population &amp; society</h2>
+          <p data-i18n="catalogDescription">Start with official source records. Each candidate must pass its own rights and quality review before download.</p>
+        </div>
+        <div class="catalog-search" id="search-controls" hidden>
+          <label for="catalog-query" data-i18n="searchLabel">Find a dataset</label>
+          <input id="catalog-query" type="search" autocomplete="off" maxlength="100" placeholder="Population, census, life tables…" data-i18n-placeholder="searchPlaceholder">
+          <p class="result-status" id="search-status" role="status"></p>
+        </div>
+      </div>
+      <div class="dataset-grid" id="dataset-grid">
+        <article class="dataset-card featured" data-dataset="demographics.estimates" aria-labelledby="estimates-title">
+          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill orange"><span class="status-dot" aria-hidden="true"></span><span data-release-status data-i18n="releaseUnavailable">Release status unavailable</span></span></div>
+          <h3 id="estimates-title" data-i18n="estimatesTitle">Population estimates</h3>
+          <p class="original-label" lang="ja">人口推計</p>
+          <p data-i18n="estimatesDescription">National population totals over time, with historical breaks and source vintages kept explicit.</p>
+          <p class="agency" data-i18n="statisticsBureau">Statistics Bureau of Japan</p>
+          <a class="text-link arrow-link" href="/datasets/population/"><span data-i18n="viewDataset">Explore dataset</span><span aria-hidden="true">→</span></a>
+        </article>
+        <article class="dataset-card" data-dataset="demographics.census" aria-labelledby="census-title">
+          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
+          <h3 id="census-title" data-i18n="censusTitle">Population census</h3>
+          <p class="original-label" lang="ja">国勢調査</p>
+          <p data-i18n="censusDescription">Population and household structure from the national census.</p>
+          <p class="agency" data-i18n="statisticsBureau">Statistics Bureau of Japan</p>
+          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003410380"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="dataset-card" data-dataset="demographics.vital" aria-labelledby="vital-title">
+          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
+          <h3 id="vital-title" data-i18n="vitalTitle">Vital statistics</h3>
+          <p class="original-label" lang="ja">人口動態統計</p>
+          <p data-i18n="vitalDescription">Registered births, deaths and other vital events; definitions and scope matter.</p>
+          <p class="agency" data-i18n="mhlw">Ministry of Health, Labour and Welfare</p>
+          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003411561"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="dataset-card" data-dataset="demographics.life" aria-labelledby="life-title">
+          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
+          <h3 id="life-title" data-i18n="lifeTitle">Life tables</h3>
+          <p class="original-label" lang="ja">生命表</p>
+          <p data-i18n="lifeDescription">Life expectancy and mortality measures with distinct life-table methodologies.</p>
+          <p class="agency" data-i18n="mhlw">Ministry of Health, Labour and Welfare</p>
+          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003109558"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+      <p class="no-results" id="no-results" data-i18n="noResults" hidden>No matching dataset. Try another title or source agency.</p>
+    </section>

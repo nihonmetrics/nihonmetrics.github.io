@@ -393,3 +393,14 @@ export const MESSAGES = {
     "searchOne": "일치하는 데이터셋 1개"
   }
 };
+
+// Navigation and editorial interface drafts. These are not reviewed dataset translations.
+const editorial = {
+  en: ["Menu","Home","Explore Data","Population & society","Population Research Dashboard","Source catalog","Planned areas","Insights & Reports","Engineering & Methods","About & Contribute","Featured research dataset","Open research dashboard","Population estimates, census, vital statistics and life tables.","Planned area · no published dataset yet.","View roadmap","Evidence-backed research will appear here after review.","An independent, open-source project for public understanding.","Research, grounded in evidence.","Japan’s data, open to everyone."],
+  ja: ["メニュー","ホーム","データを探す","人口・社会","人口研究ダッシュボード","出典カタログ","計画中の分野","分析・レポート","エンジニアリング・方法論","概要・参加","注目の研究データ","研究ダッシュボードを開く","人口推計、国勢調査、人口動態統計、生命表。","計画中 · 公開データなし。","ロードマップを見る","検証済みの研究を今後掲載します。","公共の理解を支える独立したオープンソースプロジェクト。","根拠に基づく研究。","日本のデータを、すべての人へ。"],
+  zh: ["菜单","首页","探索数据","人口与社会","人口研究仪表板","来源目录","计划领域","洞察与报告","工程与方法","关于与贡献","精选研究数据","打开研究仪表板","人口估计、人口普查、人口动态统计及生命表。","计划领域 · 尚无已发布数据集。","查看路线图","经审核的研究将在此发布。","促进公众理解的独立开源项目。","以证据为基础的研究。","让所有人了解日本的数据。"],
+  ko: ["메뉴","홈","데이터 탐색","인구와 사회","인구 연구 대시보드","출처 목록","계획 분야","연구 및 보고서","엔지니어링 및 방법론","소개 및 기여","추천 연구 데이터","연구 대시보드 열기","인구 추계, 인구 조사, 인구 동태 통계 및 생명표.","계획 분야 · 공개 데이터셋 없음.","로드맵 보기","검토된 연구를 여기에 공개할 예정입니다.","공공 이해를 위한 독립 오픈 소스 프로젝트.","근거에 기반한 연구.","모두를 위한 일본 데이터."]
+};
+const editorialKeys = ["menu","home","exploreData","populationSociety","populationDashboard","sourceCatalog","plannedAreas","navReports","navEngineering","navAbout","featuredResearch","openDashboard","populationCatalog","plannedTopic","viewRoadmap","reportsIntro","aboutIntro","reportsTitle","aboutTitle"];
+for (const [locale, values] of Object.entries(editorial))
+  Object.assign(MESSAGES[locale], Object.fromEntries(editorialKeys.map((k,i)=>[k,values[i]])));

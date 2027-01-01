@@ -15,6 +15,16 @@ jobs:
         env:
           VERIFY_UPSTREAM: "1"
           GH_TOKEN: ${{ github.token }}
+      - name: Ensure CJK fonts for browser review
+        run: |
+          if [ -z "$(fc-list :lang=ja family)" ] || [ -z "$(fc-list :lang=zh family)" ] || [ -z "$(fc-list :lang=ko family)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          for locale in ja zh ko; do
+            test -n "$(fc-list :lang=$locale family)"
+            fc-match ":lang=$locale"
+          done
       - name: Install pinned browser test driver
         run: |
           python3 -m venv "$RUNNER_TEMP/nihonmetrics-browser"
@@ -23,4 +33,12 @@ jobs:
         run: |
           browser="$(command -v google-chrome || command -v chromium)"
           test -n "$browser"
-          CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py
+          mkdir -p "$RUNNER_TEMP/nihonmetrics-screenshots"
+          NIHONMETRICS_SCREENSHOTS="$RUNNER_TEMP/nihonmetrics-screenshots" CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py
+      - name: Preserve responsive review screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-site-review
+          path: ${{ runner.temp }}/nihonmetrics-screenshots
+          retention-days: 2
+          if-no-files-found: error
