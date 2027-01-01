@@ -1,5 +1,6 @@
 """Required site-checks entry point. Dependency-free Python + Node built-ins."""
 import json
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -81,23 +82,23 @@ class StaticSiteTests(unittest.TestCase):
         self.assertTrue(all(a.get("src") == "logo.svg" and "alt" in a for a in page.named("img")))
         self.assertIn("<svg", (root / "logo.svg").read_text())
 
-    def test_no_download_controls_or_observation_artifacts(self):
+    def test_no_static_download_controls_and_exact_public_file_inventory(self):
         for tag, a in page.elements:
             self.assertNotIn("download", a)
             if tag == "a":
                 self.assertNotRegex(a.get("href", ""), r"(?i)\.(csv(?:\.gz)?|parquet|xlsx|zip)(?:$|[?#])")
         self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}, {
-            "index.html", "style.css", "logo.svg", "app.mjs", "messages.mjs", "release-state.mjs", "release-index.json"
+            "index.html", "style.css", "logo.svg", "app.mjs", "messages.mjs", "release-state.mjs", "release-index.json",
+            "releases/population-totals-v1/manifest.json", "releases/population-totals-v1/facts.json"
         })
         self.assertNotIn("SYNTHETIC DEMO", html)
         self.assertNotIn("Demo A", html)
         self.assertNotIn("Demo B", html)
-        self.assertIn("No example values, estimated counts or file links are shown.", html)
+        self.assertIn("Release not verified. Chart, table and downloads remain unavailable.", html)
         self.assertIn("JavaScript is disabled.", html)
-        self.assertIn("No official dataset is published.", html)
-        self.assertEqual(json.loads((root / "release-index.json").read_text()), {
-            "schema": "nihonmetrics.publisher-awaiting-release.v1", "releases": []
-        })
+        self.assertIn("Charts and download controls require JavaScript", html)
+        self.assertEqual(json.loads((root / "release-index.json").read_text())["dataset_id"],
+                         "demographics.estimates.total")
 
     def test_candidate_ids_and_nonaffiliation(self):
         self.assertEqual({a["data-dataset"] for a in page.named("article") if "data-dataset" in a}, {
@@ -120,7 +121,9 @@ class StaticSiteTests(unittest.TestCase):
             for path, mime in (
                 ("", "text/html"), ("style.css", "text/css"), ("app.mjs", "javascript"),
                 ("messages.mjs", "javascript"), ("release-state.mjs", "javascript"),
-                ("release-index.json", "application/json"), ("logo.svg", "image/svg+xml")
+                ("release-index.json", "application/json"), ("logo.svg", "image/svg+xml"),
+                ("releases/population-totals-v1/manifest.json", "application/json"),
+                ("releases/population-totals-v1/facts.json", "application/json")
             ):
                 with urlopen(base + path, timeout=5) as response:
                     self.assertEqual(response.status, 200)
@@ -161,3 +164,4 @@ if __name__ == "__main__":
     if not result.wasSuccessful():
         sys.exit(1)
     subprocess.run(["node", "--test", str(repo / "tests" / "site.test.mjs")], check=True, cwd=repo)
+    subprocess.run([sys.executable, str(repo / "tests" / "check_release.py"), *(["--remote"] if os.environ.get("VERIFY_UPSTREAM") == "1" else [])], check=True, cwd=repo)

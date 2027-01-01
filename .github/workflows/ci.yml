@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/check_site.py
+        env:
+          VERIFY_UPSTREAM: "1"
+          GH_TOKEN: ${{ github.token }}
       - name: Install pinned browser test driver
         run: |
           python3 -m venv "$RUNNER_TEMP/nihonmetrics-browser"

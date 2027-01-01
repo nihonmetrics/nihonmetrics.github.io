@@ -27,7 +27,7 @@ class BrowserTests(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(public)))
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
-        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}/"
+        cls.url = os.environ.get("NIHONMETRICS_LIVE_URL") or f"http://127.0.0.1:{cls.server.server_address[1]}/"
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch(executable_path=browser_bin, headless=True, args=["--no-sandbox"])
 
@@ -53,6 +53,23 @@ class BrowserTests(unittest.TestCase):
     def open(self):
         self.page.goto(self.url, wait_until="networkidle")
         expect(self.page.locator("#languages")).to_be_visible()
+
+    def assert_verified(self):
+        expect(self.page.locator("#release-status")).to_contain_text("v1")
+        expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+        expect(self.page.locator("#table-data tbody tr")).to_have_count(4)
+        self.assertEqual(self.page.locator("#table-data tbody td").all_text_contents(),
+                         ["125,502,000","124,947,000","124,352,000","123,802,000"])
+        self.assertEqual(self.page.locator("#chart-data li strong").all_text_contents(),
+                         ["125,502,000","124,947,000","124,352,000","123,802,000"])
+        for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
+            expect(self.page.locator(f'#download-formats a[href$="/{name}"]')).to_have_attribute(
+                "href","https://github.com/nihonmetrics/demographics/releases/download/population-totals-v1/"+name)
+        expect(self.page.locator("#verified-details")).to_contain_text("2021–2024 only")
+        expect(self.page.locator("#verified-details")).to_contain_text("1,000 persons")
+        expect(self.page.locator("#verified-details")).to_contain_text("000032191042")
+        self.assertEqual(self.errors, [])
+        self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
 
     def assert_no_data(self):
         expect(self.page.locator("[download], canvas, meter, table")).to_have_count(0)
@@ -83,7 +100,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#chart-panel")).to_be_hidden()
         self.page.get_by_role("button", name="Chart", exact=True).click()
         expect(self.page.locator("#table-panel")).to_be_hidden()
-        self.assert_no_data()
+        self.assert_verified()
         if screenshot_dir:
             self.page.evaluate("window.scrollTo(0,0)")
             self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-desktop.png"), full_page=True)
@@ -100,15 +117,25 @@ class BrowserTests(unittest.TestCase):
                 expect(self.page.locator("#translation-note")).to_be_hidden()
             else:
                 expect(self.page.locator("#translation-note")).to_be_visible()
+            if lang in ("zh","ko"):
+                expect(self.page.locator("#population")).to_have_attribute("lang","en")
+                expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
+            if lang == "ja":
+                expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":320,"height":750})
+            if lang in ("zh","ko"):
+                expect(self.page.locator("#population")).to_have_attribute("lang","en")
+                expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
+            if lang == "ja":
+                expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":390,"height":844})
         # Smallest tested viewport, with reduced motion enabled.
         self.page.set_viewport_size({"width":320,"height":750})
         self.assert_no_overflow()
         self.page.set_viewport_size({"width":390,"height":844})
-        self.assert_no_data()
+        self.assert_verified()
         if screenshot_dir:
             self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-mobile.png"), full_page=True)
 
@@ -131,7 +158,7 @@ class BrowserTests(unittest.TestCase):
         self.page.keyboard.press("Enter")
         expect(self.page.locator("#table-panel")).to_be_visible()
         expect(tab).to_be_focused()
-        self.assert_no_data()
+        self.assert_verified()
 
     def test_nonempty_index_is_denied_even_if_claiming_approval(self):
         self.page.route("**/release-index.json", lambda route: route.fulfill(
@@ -140,7 +167,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
         expect(self.page.locator("#availability-note")).to_contain_text("could not be verified")
         self.page.locator('[data-language="ko"]').click()
-        expect(self.page.locator("#release-status")).to_have_text("공개 상태 확인 불가")
+        expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
         self.assert_no_data()
 
     def test_missing_and_malformed_state_fail_closed(self):
@@ -151,6 +178,18 @@ class BrowserTests(unittest.TestCase):
             self.assert_no_data()
             self.page.unroute("**/release-index.json")
 
+    def test_missing_or_tampered_fact_manifest_denies_all(self):
+        for name in ("manifest.json","facts.json"):
+            for status in (200,404):
+                pattern=f"**/releases/population-totals-v1/{name}"
+                self.page.route(pattern,lambda route:route.fulfill(
+                    status=status,body="corrupt",content_type="application/json"))
+                self.open()
+                expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
+                expect(self.page.locator("#availability-note")).to_contain_text("could not be verified")
+                self.assert_no_data()
+                self.page.unroute(pattern)
+
     def test_no_javascript_preserves_honest_content(self):
         context = self.browser.new_context(java_script_enabled=False)
         page = context.new_page()
@@ -160,7 +199,7 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#chart-panel")).to_be_visible()
         expect(page.locator(".download-formats a")).to_have_count(0)
         expect(page.locator("#availability-note")).to_be_visible()
-        expect(page.locator("#availability-note")).to_contain_text("No verified release is available.")
+        expect(page.locator("#availability-note")).to_contain_text("Release not verified.")
         expect(page.locator(".download-formats")).to_contain_text("Not available")
         expect(page.locator("noscript")).to_have_count(1)
         context.close()

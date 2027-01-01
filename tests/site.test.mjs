@@ -2,41 +2,45 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import { MESSAGES } from "../public/messages.mjs";
-import { PENDING_SCHEMA, classifyReleaseIndex, readReleaseStatus } from "../public/release-state.mjs";
+import { readRelease, PINS, BASE } from "../public/release-state.mjs";
 
-const empty = {schema:PENDING_SCHEMA,releases:[]};
-test("the production sentinel is pending, never published", () => {
-  assert.equal(classifyReleaseIndex(JSON.parse(fs.readFileSync(new URL("../public/release-index.json", import.meta.url),"utf8"))), "pending");
+const root=new URL("../public/",import.meta.url);
+const fetcher = async (url,options) => {
+  assert.equal(options.credentials,"same-origin");
+  assert.equal(options.redirect,"error");
+  assert.equal(options.cache,"no-store");
+  const path=url.href.slice(root.href.length);
+  assert.ok(["release-index.json","releases/population-totals-v1/manifest.json","releases/population-totals-v1/facts.json"].includes(path));
+  return {ok:true,arrayBuffer:async()=>fs.readFileSync(url)};
+};
+test("actual exact release admits four observations from manifest and fact bytes",async()=>{
+  const result=await readRelease(fetcher);
+  assert.ok(result);
+  assert.deepEqual(result.facts.map(f=>f.value),[125502000,124947000,124352000,123802000]);
+  assert.equal(result.manifest.artifacts["facts.csv.gz"].sha256,PINS["facts.csv.gz"]);
+  assert.equal(result.manifest.artifacts["facts.parquet"].sha256,PINS["facts.parquet"]);
+  assert.equal(BASE,"https://github.com/nihonmetrics/demographics/releases/download/population-totals-v1/");
 });
-for (const [name, value] of [
-  ["null",null],
-  ["undefined",undefined],
-  ["array",[]],
-  ["missing schema",{releases:[]}],
-  ["missing releases",{schema:PENDING_SCHEMA}],
-  ["wrong schema",{schema:"release.v99",releases:[]}],
-  ["wrong type",{schema:PENDING_SCHEMA,releases:{}}],
-  ["self-approval",{...empty,publication_enabled:true}],
-  ["synthetic fixture",{schema:PENDING_SCHEMA,releases:[{classification:"synthetic",value:42}]}],
-  ["unapproved official entry",{schema:PENDING_SCHEMA,releases:[{classification:"official",rights:"pending"}]}],
-  ["plausible apparently approved entry",{schema:PENDING_SCHEMA,releases:[{classification:"official",publication_enabled:true,version:"1",manifest_sha256:"a".repeat(64),download_url:"https://example.invalid/artifact.csv.gz"}]}],
-]) {
-  test("reject "+name, () => assert.equal(classifyReleaseIndex(value),"unavailable"));
+for (const file of ["release-index.json","manifest.json","facts.json"]) {
+  for (const failure of ["404","malformed","tampered","offline"]) {
+    test("reject "+file+" "+failure,async()=>{
+      const result=await readRelease(async(url,opt)=>{
+        if(!url.pathname.endsWith(file))return fetcher(url,opt);
+        if(failure==="404")return {ok:false};
+        if(failure==="offline")throw Error("network");
+        if(failure==="malformed")return {ok:true,arrayBuffer:async()=>Buffer.from("invalid")};
+        const bytes=fs.readFileSync(url);bytes[0]^=1;
+        return {ok:true,arrayBuffer:async()=>bytes};
+      });
+      assert.equal(result,null);
+    });
+  }
 }
-test("status loads same-origin sentinel only", async () => {
-  assert.equal(await readReleaseStatus(async (url, options) => {
-    assert.equal(url.pathname.endsWith("/release-index.json"),true);
-    assert.equal(options.credentials,"same-origin");
-    assert.equal(options.redirect,"error");
-    return {ok:true,json:async()=>empty};
-  }),"pending");
-});
-test("status rejects HTTP failure", async () => assert.equal(await readReleaseStatus(async()=>({ok:false})),"unavailable"));
-test("status rejects invalid JSON", async () => assert.equal(await readReleaseStatus(async()=>({ok:true,json:async()=>{throw new SyntaxError("invalid");}})),"unavailable"));
-test("status rejects network failure", async () => assert.equal(await readReleaseStatus(async()=>{throw new Error("offline");}),"unavailable"));
-test("status rejects nonempty registry over HTTP", async () => {
-  const fetcher = async () => ({ok:true, json:async () => ({...empty,releases:[{official:true}]})});
-  assert.equal(await readReleaseStatus(fetcher),"unavailable");
+test("self-approval or synthetic replacement cannot pass digest pin",async()=>{
+  const result=await readRelease(async(url,opt)=>url.pathname.endsWith("release-index.json")
+    ? {ok:true,arrayBuffer:async()=>Buffer.from(JSON.stringify({publication_enabled:true,releases:[{classification:"synthetic",value:42}]}))}
+    : fetcher(url,opt));
+  assert.equal(result,null);
 });
 test("all four language packs have exactly the same nonempty plain-text keys", () => {
   assert.deepEqual(Object.keys(MESSAGES).sort(),["en","ja","ko","zh"]);

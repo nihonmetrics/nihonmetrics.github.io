@@ -1,4 +1,1 @@
-{
-  "schema": "nihonmetrics.publisher-awaiting-release.v1",
-  "releases": []
-}
+{"base_uri":"https://github.com/nihonmetrics/demographics/releases/download/population-totals-v1/","contract":"public-aggregate-1.0.0","dataset_id":"demographics.estimates.total","manifest_sha256":"89a4ba80bd3db5cbb3780109971a1a16b2de1e7f3fcd5317390d5b62b79646a4","version":"1"}
