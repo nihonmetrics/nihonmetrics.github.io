@@ -56,9 +56,11 @@ test("all four language packs have exactly the same nonempty plain-text keys", (
   }
 });
 test("every localized HTML key resolves in all locales", () => {
-  const html = fs.readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
-  for (const match of html.matchAll(/data-i18n(?:-aria|-placeholder)?="([a-zA-Z]+)"/g)) {
-    for (const copy of Object.values(MESSAGES)) assert.ok(Object.hasOwn(copy,match[1]),match[1]);
+  for (const route of ["","datasets/","datasets/population/","reports/","methods/","about/"]) {
+    const html = fs.readFileSync(new URL("../public/"+route+"index.html",import.meta.url),"utf8");
+    for (const match of html.matchAll(/data-i18n(?:-aria|-placeholder)?="([a-zA-Z]+)"/g)) {
+      for (const copy of Object.values(MESSAGES)) assert.ok(Object.hasOwn(copy,match[1]),match[1]);
+    }
   }
 });
 test("release uncertainty and unreviewed translation copy exists in every language", () => {

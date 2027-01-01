@@ -23,4 +23,12 @@ jobs:
         run: |
           browser="$(command -v google-chrome || command -v chromium)"
           test -n "$browser"
-          CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py
+          mkdir -p "$RUNNER_TEMP/nihonmetrics-screenshots"
+          NIHONMETRICS_SCREENSHOTS="$RUNNER_TEMP/nihonmetrics-screenshots" CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py
+      - name: Preserve responsive review screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-site-review
+          path: ${{ runner.temp }}/nihonmetrics-screenshots
+          retention-days: 2
+          if-no-files-found: error

@@ -3,25 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Japan's official aggregate statistics, source by source. NihonMetrics is an independent open-data project. Explore published, versioned releases.">
+  <meta name="description" content="Discover Japan's official aggregate statistics, with exact sources and verified releases.">
   <meta name="theme-color" content="#faf8f3">
   <title>NihonMetrics — Japan, in data.</title>
-  <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.mjs"></script>
+  <link rel="canonical" href="https://nihonmetrics.github.io/">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
 </head>
-<body>
+<body data-page="/">
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
   <header class="masthead">
     <div class="shell header-inner">
-      <a class="brand" href="#main" aria-label="NihonMetrics">
-        <img src="logo.svg" width="48" height="48" alt="">
-        <span>NihonMetrics<span class="brand-period">.</span></span>
-      </a>
-      <nav class="main-nav" aria-label="Main navigation" data-i18n-aria="mainNav">
-        <a href="#catalog" data-i18n="navCatalog">Datasets</a>
-        <a href="#population" data-i18n="navPopulation">Population</a>
-        <a href="#methodology" data-i18n="navMethod">Methodology</a>
+      <a class="brand" href="/" aria-label="NihonMetrics home" aria-current="page"><img src="/logo.svg" width="48" height="48" alt=""><span>NihonMetrics<span class="brand-period">.</span></span></a>
+      <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="site-navigation" data-i18n="menu" hidden>Menu</button>
+      <nav id="site-navigation" class="main-nav" aria-label="Main navigation" data-i18n-aria="mainNav">
+        <details class="dataset-menu" id="dataset-menu"><summary data-i18n="navCatalog">Datasets</summary>
+          <div class="dropdown-panel">
+            <a href="/datasets/" class="dropdown-all" data-i18n="exploreData">Explore Data</a>
+            <p class="dropdown-label" data-i18n="populationSociety">Population &amp; society</p>
+            <a href="/datasets/population/" data-i18n="populationDashboard">Population Research Dashboard</a>
+            <a href="/datasets/#catalog" data-i18n="sourceCatalog">Source catalog</a>
+            <p class="dropdown-label" data-i18n="plannedAreas">Planned areas</p>
+            <a href="/datasets/#planned" data-i18n="healthTopic">Healthcare &amp; social security</a>
+            <a href="/datasets/#planned" data-i18n="economyTopic">Cost of living &amp; wages</a>
+          </div>
+        </details>
+        <a href="/reports/" data-i18n="navReports">Insights &amp; Reports</a>
+        <a href="/methods/" data-i18n="navEngineering">Engineering &amp; Methods</a>
+        <a href="/about/" data-i18n="navAbout">About &amp; Contribute</a>
       </nav>
       <div class="languages" role="group" aria-label="Language" data-i18n-aria="language" id="languages" hidden>
         <button type="button" data-language="en" lang="en" aria-pressed="true" aria-label="English">EN</button>
@@ -31,173 +41,48 @@
       </div>
     </div>
   </header>
-  <main id="main" class="shell" tabindex="-1">
+  <main class="shell" id="main" tabindex="-1">
     <div class="translation-note" id="translation-note" hidden role="status" data-i18n="translationNote">Draft interface translation — not human-reviewed. Source definitions remain authoritative.</div>
-    <noscript><p class="notice">JavaScript is disabled. The English catalog and source links remain available; language selection and search require JavaScript. Charts and download controls require JavaScript to verify the exact release.</p></noscript>
+    <p class="translation-note" id="editorial-note" hidden lang="en">Interface translation is a draft. English editorial and source-methodology content may remain in English. Verified dataset labels are available only in EN/JA.</p>
+    <noscript><p class="notice">JavaScript is disabled. Navigation and English source links remain available; language selection and search require JavaScript. Charts and download controls require JavaScript to verify the exact release.</p></noscript>
 
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="red-dot" aria-hidden="true"></span><span data-i18n="heroKicker">Independent public-data project · Japan</span></div>
-        <h1 id="hero-title" data-i18n="heroTitle">Japan, in data.</h1>
-        <p class="hero-description" data-i18n="heroDescription">Discover Japan’s official statistics, understand how they are measured, and access evidence you can cite. Built for curious people, researchers and analysts.</p>
-        <div class="hero-actions">
-          <a href="#catalog" class="button primary" data-i18n="browse">Explore datasets</a>
-          <a href="#methodology" class="text-link arrow-link"><span data-i18n="how">How we verify data</span><span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-      <aside class="status-brief" aria-labelledby="status-title">
-        <div class="status-top">
-          <p class="eyebrow" data-i18n="releaseKicker">Publication status</p>
-          <span class="status-pill"><span class="status-dot" aria-hidden="true"></span><span data-release-status data-i18n="releaseUnavailable">Release status unavailable</span></span>
-        </div>
-        <h2 id="status-title" data-i18n="firstRelease">Population estimates</h2>
-        <p data-i18n="firstReleaseDescription">The population release is displayed only after verification.</p>
-        <ul class="stages">
-          <li><span class="stage-marker identified" aria-hidden="true"></span><span data-i18n="stageCatalog">Official source identified</span></li>
-          <li><span class="stage-marker reviewing" aria-hidden="true"></span><span data-i18n="stageReview">Source rights and quality review</span></li>
-          <li><span class="stage-marker queued" aria-hidden="true"></span><span data-i18n="stageRelease">Versioned release requires verification</span></li>
-        </ul>
-        <a href="#population" class="text-link arrow-link"><span data-i18n="releaseDetails">View release details</span><span aria-hidden="true">→</span></a>
-      </aside>
-    </section>
-
-    <section id="catalog" class="section catalog" aria-labelledby="catalog-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow" data-i18n="catalogKicker">Data catalog</p>
-          <h2 id="catalog-title" data-i18n="catalogTitle">Explore population &amp; society</h2>
-          <p data-i18n="catalogDescription">Start with official source records. Each candidate must pass its own rights and quality review before download.</p>
-        </div>
-        <div class="catalog-search" id="search-controls" hidden>
-          <label for="catalog-query" data-i18n="searchLabel">Find a dataset</label>
-          <input id="catalog-query" type="search" autocomplete="off" maxlength="100" placeholder="Population, census, life tables…" data-i18n-placeholder="searchPlaceholder">
-          <p class="result-status" id="search-status" role="status"></p>
-        </div>
-      </div>
-      <div class="dataset-grid" id="dataset-grid">
-        <article class="dataset-card featured" data-dataset="demographics.estimates" aria-labelledby="estimates-title">
-          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill orange"><span class="status-dot" aria-hidden="true"></span><span data-release-status data-i18n="releaseUnavailable">Release status unavailable</span></span></div>
-          <h3 id="estimates-title" data-i18n="estimatesTitle">Population estimates</h3>
-          <p class="original-label" lang="ja">人口推計</p>
-          <p data-i18n="estimatesDescription">National population totals over time, with historical breaks and source vintages kept explicit.</p>
-          <p class="agency" data-i18n="statisticsBureau">Statistics Bureau of Japan</p>
-          <a class="text-link arrow-link" href="#population"><span data-i18n="viewDataset">Explore dataset</span><span aria-hidden="true">→</span></a>
-        </article>
-        <article class="dataset-card" data-dataset="demographics.census" aria-labelledby="census-title">
-          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
-          <h3 id="census-title" data-i18n="censusTitle">Population census</h3>
-          <p class="original-label" lang="ja">国勢調査</p>
-          <p data-i18n="censusDescription">Population and household structure from the national census.</p>
-          <p class="agency" data-i18n="statisticsBureau">Statistics Bureau of Japan</p>
-          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003410380"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="dataset-card" data-dataset="demographics.vital" aria-labelledby="vital-title">
-          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
-          <h3 id="vital-title" data-i18n="vitalTitle">Vital statistics</h3>
-          <p class="original-label" lang="ja">人口動態統計</p>
-          <p data-i18n="vitalDescription">Registered births, deaths and other vital events; definitions and scope matter.</p>
-          <p class="agency" data-i18n="mhlw">Ministry of Health, Labour and Welfare</p>
-          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003411561"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="dataset-card" data-dataset="demographics.life" aria-labelledby="life-title">
-          <div class="card-top"><span class="dataset-topic" data-i18n="topicPopulation">Population &amp; aging</span><span class="status-pill neutral" data-i18n="candidate">Candidate</span></div>
-          <h3 id="life-title" data-i18n="lifeTitle">Life tables</h3>
-          <p class="original-label" lang="ja">生命表</p>
-          <p data-i18n="lifeDescription">Life expectancy and mortality measures with distinct life-table methodologies.</p>
-          <p class="agency" data-i18n="mhlw">Ministry of Health, Labour and Welfare</p>
-          <a class="text-link arrow-link" href="https://www.e-stat.go.jp/dbview?sid=0003109558"><span data-i18n="officialSource">Official source</span><span aria-hidden="true">↗</span></a>
-        </article>
-      </div>
-      <p class="no-results" id="no-results" data-i18n="noResults" hidden>No matching dataset. Try another title or source agency.</p>
-    </section>
-
-    <section id="population" class="section population" aria-labelledby="population-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow" data-i18n="populationKicker">Featured dataset · National</p>
-          <h2 id="population-title" data-i18n="populationTitle">Japan’s population over time</h2>
-          <p data-i18n="populationDescription">National population estimates; data and scope are shown only after verification.</p>
-        </div>
-        <span class="status-pill orange release-pill"><span class="status-dot" aria-hidden="true"></span><span id="release-status" data-release-status role="status" data-i18n="releaseUnavailable">Release status unavailable</span></span>
-      </div>
-      <div class="workspace-grid">
-        <div class="workspace-panel">
-          <div class="workspace-toolbar">
-            <h3 data-i18n="exploreTitle">Explore the series</h3>
-            <div class="view-switch" role="group" aria-label="Data view" data-i18n-aria="viewMode" id="view-controls" hidden>
-              <button type="button" data-view="chart" aria-pressed="true" aria-controls="chart-panel" data-i18n="chart">Chart</button>
-              <button type="button" data-view="table" aria-pressed="false" aria-controls="table-panel" data-i18n="table">Table</button>
-            </div>
-          </div>
-          <div id="chart-panel"><div class="empty-view" id="chart-empty">
-            <div class="empty-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
-            <h4 data-i18n="chartPending">Chart unavailable</h4>
-            <p data-i18n="chartExplanation">The exact release must pass integrity checks before any values are displayed.</p>
-            <a class="text-link" href="#metadata" data-i18n="readMetadata">View source and metadata</a>
-          </div><div id="chart-data" class="release-view" hidden></div></div>
-          <div id="table-panel" hidden><div class="empty-view" id="table-empty">
-            <div class="empty-symbol table-symbol" aria-hidden="true"><span></span><span></span><span></span></div>
-            <h4 data-i18n="tablePending">Table unavailable</h4>
-            <p data-i18n="tableExplanation">The exact release must pass integrity checks before any values are displayed.</p>
-            <a class="text-link" href="#metadata" data-i18n="readMetadata">View source and metadata</a>
-          </div><div id="table-data" class="release-view" hidden></div></div>
-          <div class="availability-note" id="availability-note" role="status" data-i18n="releaseUnavailableNote">Release not verified. Chart, table and downloads remain unavailable.</div>
-          <div class="download-area">
-            <h3 data-i18n="downloadTitle">Downloads</h3>
-            <p data-i18n="downloadDescription">Files are enabled only when the exact release is verified.</p>
-            <div class="download-formats" id="download-formats">
-              <div class="format"><span class="format-label">CSV.gz</span><span class="format-state" data-i18n="unavailable">Not available</span></div>
-              <div class="format"><span class="format-label">Parquet</span><span class="format-state" data-i18n="unavailable">Not available</span></div>
-            </div>
-          </div>
-        </div>
-        <aside class="metadata" id="metadata" aria-labelledby="metadata-title">
-          <h3 id="metadata-title" data-i18n="metadataTitle">Dataset details</h3>
-          <p class="metadata-description" data-i18n="metadataNote">Candidate metadata · not a published semantic record.</p>
-          <dl id="candidate-details">
-            <div><dt data-i18n="sourceLabel">Source</dt><dd data-i18n="statisticsBureau">Statistics Bureau of Japan</dd></div>
-            <div><dt data-i18n="originalLabel">Original table family</dt><dd lang="ja">人口推計</dd></div>
-            <div><dt data-i18n="geographyLabel">Planned geography</dt><dd data-i18n="nationalScope">National · historical boundaries vary</dd></div>
-            <div><dt data-i18n="periodLabel">Reference period</dt><dd data-i18n="periodValue">Annual · October 1 target, exceptions require review</dd></div>
-            <div><dt data-i18n="coverageLabel">Verified coverage</dt><dd data-i18n="pendingReview">Pending review</dd></div>
-            <div><dt data-i18n="versionLabel">Release / checksum</dt><dd data-i18n="unavailable">Not available</dd></div>
-            <div><dt data-i18n="rightsLabel">Source rights &amp; citation</dt><dd data-i18n="pendingReview">Pending review</dd></div>
-          </dl>
-          <div id="verified-details" hidden></div>
-          <div class="source-links">
-            <a href="https://www.stat.go.jp/english/data/jinsui/1.html" class="text-link arrow-link"><span data-i18n="englishSource">Agency source (English)</span><span aria-hidden="true">↗</span></a>
-            <a href="https://www.stat.go.jp/data/jinsui/2.html#2" class="text-link arrow-link"><span data-i18n="japaneseSource">Official annual index (Japanese)</span><span aria-hidden="true">↗</span></a>
-            <a href="https://www.stat.go.jp/data/jinsui/1.html" class="text-link arrow-link"><span data-i18n="sourceMethod">Source methodology (Japanese)</span><span aria-hidden="true">↗</span></a>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <section id="methodology" class="section methodology" aria-labelledby="methodology-title">
-      <div class="method-copy">
-        <p class="eyebrow" data-i18n="methodKicker">Our methodology</p>
-        <h2 id="methodology-title" data-i18n="methodTitle">Evidence, before interpretation.</h2>
-        <p data-i18n="methodDescription">We preserve the agency’s original definitions, document transformations, and distinguish missing values from zero. When methods or boundaries change, we disclose the break rather than conceal it.</p>
-        <a class="text-link arrow-link" href="https://github.com/nihonmetrics/nihonmetrics"><span data-i18n="reviewProcess">Read the open review and validation process</span><span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="method-list">
-        <article><h3 data-i18n="methodSourceTitle">Source and rights</h3><p data-i18n="methodSourceText">Specific official tables, terms, credits and exceptions require review before reuse.</p></article>
-        <article><h3 data-i18n="methodSemanticsTitle">Meaning and comparability</h3><p data-i18n="methodSemanticsText">Stable identifiers, original Japanese labels, units, geography, dates and language review.</p></article>
-        <article><h3 data-i18n="methodVersionTitle">Reproducible releases</h3><p data-i18n="methodVersionText">One pinned version and checksums for chart, table and compressed downloads.</p></article>
-        <article><h3 data-i18n="methodCitationTitle">Attribution and citation</h3><p data-i18n="methodCitationText">Exact agency, source edition, coverage, revisions and transformation notice accompany releases.</p></article>
-      </div>
-    </section>
-    <section class="roadmap" aria-labelledby="roadmap-title">
-      <div><h2 id="roadmap-title" data-i18n="roadmapTitle">Next areas of exploration</h2><p data-i18n="roadmapDescription">Candidate topics, not available datasets.</p></div>
-      <div class="roadmap-topics"><span data-i18n="healthTopic">Healthcare &amp; social security</span><span data-i18n="economyTopic">Cost of living &amp; wages</span></div>
-    </section>
-  </main>
-  <footer class="footer">
-    <div class="shell footer-inner">
-      <div><a class="brand small" href="#main"><img src="logo.svg" width="36" height="36" alt=""><span>NihonMetrics<span class="brand-period">.</span></span></a><p data-i18n="independent">Independent public-interest project. No government affiliation or endorsement.</p></div>
-      <div class="footer-links"><a href="https://github.com/nihonmetrics/nihonmetrics" data-i18n="projectRepo">Open-source project</a><a href="https://github.com/nihonmetrics/nihonmetrics/issues/12" data-i18n="publicationRoadmap">Publication roadmap</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/main/LICENSE" data-i18n="softwareLicense">Software license</a></div>
-      <p class="footer-note" data-i18n="licenseNote">Original software: Apache-2.0. Data remains subject to source-specific terms and attribution.</p>
+<section class="home-hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="red-dot" aria-hidden="true"></span><span data-i18n="heroKicker">Independent public-data project · Japan</span></p>
+    <h1 id="hero-title" data-i18n="heroTitle">Japan, in data.</h1>
+    <p class="hero-description" data-i18n="heroDescription">Discover Japan’s official statistics, understand how they are measured, and access evidence you can cite. Built for curious people, researchers and analysts.</p>
+    <div class="hero-actions"><a href="/datasets/" class="button primary" data-i18n="browse">Explore datasets</a><a class="text-link arrow-link" href="/methods/"><span data-i18n="how">How we verify data</span><span aria-hidden="true">↗</span></a></div>
+  </div>
+  <aside class="hero-feature status-brief" id="population" aria-labelledby="feature-title">
+    <div class="feature-art" aria-hidden="true"><div class="sun"></div><div class="art-rule"></div><img src="/logo.svg" alt="" width="56" height="56"></div>
+    <div class="feature-body" id="metadata">
+      <p class="eyebrow" data-i18n="featuredResearch">Featured research dataset</p>
+      <h2 id="feature-title" data-i18n="populationDashboard">Population Research Dashboard</h2>
+      <p id="status-title" data-i18n="firstRelease">Population estimates</p>
+      <p data-i18n="firstReleaseDescription">The population release is displayed only after verification.</p>
+      <span class="status-pill"><span class="status-dot" aria-hidden="true"></span><span data-release-status data-i18n="releaseUnavailable">Release status unavailable</span></span>
+      <a class="feature-link" href="/datasets/population/"><span data-i18n="openDashboard">Open research dashboard</span><span aria-hidden="true">↗</span></a>
     </div>
-  </footer>
+  </aside>
+</section>
+<section id="catalog" class="section home-catalog">
+  <div class="section-heading"><div><p class="eyebrow" data-i18n="catalogKicker">Data catalog</p><h2 data-i18n="exploreData">Explore Data</h2><p data-i18n="catalogDescription">Start with official source records. Each candidate must pass its own rights and quality review before download.</p></div><a class="text-link arrow-link" href="/datasets/"><span data-i18n="browse">Explore datasets</span><span aria-hidden="true">→</span></a></div>
+  <div class="topic-grid">
+    <a class="topic-tile" href="/datasets/#catalog"><span class="topic-icon" aria-hidden="true">◎</span><h3 data-i18n="populationSociety">Population &amp; society</h3><p data-i18n="populationCatalog">Population estimates, census, vital statistics and life tables.</p><span class="text-link" data-i18n="browse">Explore datasets</span></a>
+    <a class="topic-tile" href="/datasets/#planned"><span class="topic-icon" aria-hidden="true">＋</span><h3 data-i18n="healthTopic">Healthcare &amp; social security</h3><p data-i18n="plannedTopic">Planned area · no published dataset yet.</p><span class="text-link" data-i18n="viewRoadmap">View roadmap</span></a>
+    <a class="topic-tile" href="/datasets/#planned"><span class="topic-icon" aria-hidden="true">≋</span><h3 data-i18n="economyTopic">Cost of living &amp; wages</h3><p data-i18n="plannedTopic">Planned area · no published dataset yet.</p><span class="text-link" data-i18n="viewRoadmap">View roadmap</span></a>
+  </div>
+</section>
+<section id="methodology" class="section trust-section">
+  <div><p class="eyebrow" data-i18n="methodKicker">Our methodology</p><h2 data-i18n="methodTitle">Evidence, before interpretation.</h2><p data-i18n="methodDescription">We preserve the agency’s original definitions, document transformations, and distinguish missing values from zero. When methods or boundaries change, we disclose the break rather than conceal it.</p><a class="text-link arrow-link" href="/methods/"><span data-i18n="navEngineering">Engineering &amp; Methods</span><span aria-hidden="true">→</span></a></div>
+  <div class="trust-items"><article><h3 data-i18n="methodSourceTitle">Source and rights</h3><p data-i18n="methodSourceText">Specific official tables, terms, credits and exceptions require review before reuse.</p></article><article><h3 data-i18n="methodVersionTitle">Reproducible releases</h3><p data-i18n="methodVersionText">One pinned version and checksums for chart, table and compressed downloads.</p></article><article><h3 data-i18n="methodCitationTitle">Attribution and citation</h3><p data-i18n="methodCitationText">Exact agency, source edition, coverage, revisions and transformation notice accompany releases.</p></article></div>
+</section>
+<section class="section home-more"><a href="/reports/"><h2 data-i18n="navReports">Insights &amp; Reports</h2><p data-i18n="reportsIntro">Evidence-backed research will appear here after review.</p><span aria-hidden="true">→</span></a><a href="/about/"><h2 data-i18n="navAbout">About &amp; Contribute</h2><p data-i18n="aboutIntro">An independent, open-source project for public understanding.</p><span aria-hidden="true">→</span></a></section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner">
+    <div><a class="brand small" href="/"><img src="/logo.svg" width="36" height="36" alt=""><span>NihonMetrics<span class="brand-period">.</span></span></a><p data-i18n="independent">Independent public-interest project. No government affiliation or endorsement.</p></div>
+    <div class="footer-links"><a href="/datasets/" data-i18n="exploreData">Explore Data</a><a href="/methods/" data-i18n="navEngineering">Engineering &amp; Methods</a><a href="https://github.com/nihonmetrics/nihonmetrics" data-i18n="projectRepo">Open-source project</a><a href="https://github.com/nihonmetrics/nihonmetrics/issues/12" data-i18n="publicationRoadmap">Publication roadmap</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/main/LICENSE" data-i18n="softwareLicense">Software license</a></div>
+    <p class="footer-note" data-i18n="licenseNote">Original software: Apache-2.0. Data remains subject to source-specific terms and attribution.</p>
+  </div></footer>
 </body>
 </html>

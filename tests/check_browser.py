@@ -50,8 +50,8 @@ class BrowserTests(unittest.TestCase):
     def tearDown(self):
         self.context.close()
 
-    def open(self):
-        self.page.goto(self.url, wait_until="networkidle")
+    def open(self, path="datasets/population/"):
+        self.page.goto(self.url + path, wait_until="networkidle")
         expect(self.page.locator("#languages")).to_be_visible()
 
     def assert_verified(self):
@@ -68,12 +68,20 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#verified-details")).to_contain_text("2021–2024 only")
         expect(self.page.locator("#verified-details")).to_contain_text("1,000 persons")
         expect(self.page.locator("#verified-details")).to_contain_text("000032191042")
+        expect(self.page.locator("#edition-timeline li")).to_have_count(4)
+        self.assertEqual(self.page.locator("#edition-timeline summary strong").all_text_contents(),["2021","2022","2023","2024"])
+        self.assertEqual(self.page.locator("#edition-timeline summary span").all_text_contents(),[
+            "Original annual edition · 2022-04-15","Original annual edition · 2023-04-12",
+            "Original annual edition · 2024-04-12","Original annual edition · 2025-04-14"])
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(1)
         self.assertEqual(self.errors, [])
         self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
 
     def assert_no_data(self):
         expect(self.page.locator("[download], canvas, meter, table")).to_have_count(0)
         expect(self.page.locator(".download-formats a, .download-formats button")).to_have_count(0)
+        expect(self.page.locator("#edition-timeline li, #edition-archive a")).to_have_count(0)
+        expect(self.page.locator("#history-unavailable")).to_be_visible()
         self.assertEqual(self.errors, [])
         self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
 
@@ -81,10 +89,20 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),
                         f"viewport overflow: {self.page.viewport_size}")
 
-    def test_desktop_search_and_source_workspace(self):
-        self.open()
+    def shot(self, name):
+        if screenshot_dir:
+            self.page.evaluate("window.scrollTo(0,0)")
+            self.page.screenshot(path=str(Path(screenshot_dir) / name), full_page=True)
+
+    def test_home_routes_search_and_source_workspace(self):
+        self.open("")
         self.assert_no_overflow()
         expect(self.page.get_by_role("heading", name="Japan, in data.")).to_be_visible()
+        expect(self.page.locator("[data-release-status]")).to_contain_text("Published")
+        expect(self.page.locator("#chart-data")).to_have_count(0)
+        self.shot("home-desktop.png")
+        self.page.locator(".hero-actions a").first.click()
+        expect(self.page).to_have_url(self.url+"datasets/")
         expect(self.page.locator("[data-dataset]:visible")).to_have_count(4)
         self.page.get_by_role("searchbox", name="Find a dataset").fill("census")
         expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
@@ -94,6 +112,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
         self.page.get_by_role("searchbox").fill("")
         self.page.get_by_role("link", name="Explore dataset", exact=True).click()
+        expect(self.page).to_have_url(self.url+"datasets/population/")
         expect(self.page.locator("#chart-panel")).to_be_visible()
         self.page.get_by_role("button", name="Table", exact=True).click()
         expect(self.page.locator("#table-panel")).to_be_visible()
@@ -101,13 +120,12 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Chart", exact=True).click()
         expect(self.page.locator("#table-panel")).to_be_hidden()
         self.assert_verified()
-        if screenshot_dir:
-            self.page.evaluate("window.scrollTo(0,0)")
-            self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-desktop.png"), full_page=True)
+        self.assert_no_overflow()
+        self.shot("population-desktop.png")
 
     def test_four_languages_and_mobile_layout(self):
         self.page.set_viewport_size({"width":390,"height":844})
-        self.open()
+        self.open("")
         for lang, title in (("ja","データで知る、日本。"),("zh","用数据认识日本。"),("ko","데이터로 보는 일본."),("en","Japan, in data.")):
             self.page.locator(f'[data-language="{lang}"]').click()
             expect(self.page.locator("html")).to_have_attribute("lang",lang)
@@ -117,6 +135,10 @@ class BrowserTests(unittest.TestCase):
                 expect(self.page.locator("#translation-note")).to_be_hidden()
             else:
                 expect(self.page.locator("#translation-note")).to_be_visible()
+                expect(self.page.locator("#editorial-note")).to_be_visible()
+            self.assert_no_overflow()
+            self.open()
+            expect(self.page.locator("html")).to_have_attribute("lang",lang)
             if lang in ("zh","ko"):
                 expect(self.page.locator("#population")).to_have_attribute("lang","en")
                 expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
@@ -124,41 +146,88 @@ class BrowserTests(unittest.TestCase):
                 expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":320,"height":750})
-            if lang in ("zh","ko"):
-                expect(self.page.locator("#population")).to_have_attribute("lang","en")
-                expect(self.page.locator("#population-title")).to_have_text("Total population (all ages, both sexes)")
-            if lang == "ja":
-                expect(self.page.locator("#population-title")).to_have_text("総人口（全年齢・男女計）")
             self.assert_no_overflow()
             self.page.set_viewport_size({"width":390,"height":844})
-        # Smallest tested viewport, with reduced motion enabled.
-        self.page.set_viewport_size({"width":320,"height":750})
-        self.assert_no_overflow()
-        self.page.set_viewport_size({"width":390,"height":844})
-        self.assert_verified()
-        if screenshot_dir:
-            self.page.screenshot(path=str(Path(screenshot_dir) / "nihonmetrics-mobile.png"), full_page=True)
-
-    def test_keyboard_skip_search_language_and_view(self):
+            self.open("")
+        self.shot("home-mobile.png")
         self.open()
+        self.assert_verified()
+        self.shot("population-mobile.png")
+
+    def test_keyboard_navigation_menu_and_edition_history(self):
+        self.open("")
         self.page.keyboard.press("Tab")
         expect(self.page.locator(".skip-link")).to_be_focused()
         self.page.keyboard.press("Enter")
         expect(self.page.locator("#main")).to_be_focused()
-        search = self.page.get_by_role("searchbox")
-        search.focus()
+        summary=self.page.locator("#dataset-menu summary")
+        summary.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#dataset-menu")).to_have_attribute("open","")
+        self.page.keyboard.press("Tab")
+        expect(self.page.locator(".dropdown-all")).to_be_focused()
+        self.page.keyboard.press("Escape")
+        expect(summary).to_be_focused()
+        expect(self.page.locator(".dropdown-panel")).to_be_hidden()
+        self.page.keyboard.press("Space")
+        self.page.locator(".dropdown-all").click()
+        self.page.get_by_role("searchbox").focus()
         self.page.keyboard.type("life")
         expect(self.page.locator("[data-dataset]:visible")).to_have_count(1)
-        lang = self.page.locator('[data-language="ja"]')
+        self.open()
+        lang=self.page.locator('[data-language="ja"]')
         lang.focus()
         self.page.keyboard.press("Space")
         expect(self.page.locator("html")).to_have_attribute("lang","ja")
-        tab = self.page.locator('[data-view="table"]')
+        tab=self.page.locator('[data-view="table"]')
         tab.focus()
         self.page.keyboard.press("Enter")
         expect(self.page.locator("#table-panel")).to_be_visible()
         expect(tab).to_be_focused()
         self.assert_verified()
+        edition=self.page.locator("#edition-timeline summary").first
+        edition.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#edition-timeline details").first).to_have_attribute("open","")
+        expect(self.page.get_by_role("link",name="Official source 000032191042")).to_be_visible()
+        self.assert_no_overflow()
+
+    def test_direct_reload_legacy_links_and_mobile_menu(self):
+        for path in ("","datasets/","datasets/population/","reports/","methods/","about/"):
+            self.open(path)
+            self.assert_no_overflow()
+            self.page.reload(wait_until="networkidle")
+            expect(self.page.locator("h1")).to_be_visible()
+            self.assertEqual(self.page.locator('a[aria-current="page"]').count(),1)
+            if path in ("reports/","methods/","about/"):
+                expect(self.page.locator("#chart-data")).to_have_count(0)
+        for old,new in (("#population","datasets/population/"),("#catalog","datasets/#catalog"),
+                        ("#methodology","methods/#methodology"),("#metadata","datasets/population/#metadata")):
+            self.page.goto(self.url+old,wait_until="networkidle")
+            expect(self.page).to_have_url(self.url+new)
+        self.page.set_viewport_size({"width":320,"height":750})
+        self.open("")
+        toggle=self.page.locator("#menu-toggle")
+        expect(toggle).to_be_visible()
+        expect(self.page.locator("#site-navigation")).to_be_hidden()
+        toggle.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#site-navigation")).to_be_visible()
+        summary=self.page.locator("#dataset-menu summary")
+        summary.focus()
+        self.page.keyboard.press("Enter")
+        self.assert_no_overflow()
+        self.page.keyboard.press("Escape")
+        expect(summary).to_be_focused()
+        self.page.keyboard.press("Escape")
+        expect(toggle).to_be_focused()
+        expect(self.page.locator("#site-navigation")).to_be_hidden()
+        toggle.click()
+        self.page.locator("#dataset-menu summary").click()
+        self.page.locator(".dropdown-panel a[href='/datasets/population/']").click()
+        expect(self.page).to_have_url(self.url+"datasets/population/")
+        self.assert_verified()
+        self.assert_no_overflow()
 
     def test_nonempty_index_is_denied_even_if_claiming_approval(self):
         self.page.route("**/release-index.json", lambda route: route.fulfill(
@@ -193,9 +262,11 @@ class BrowserTests(unittest.TestCase):
     def test_no_javascript_preserves_honest_content(self):
         context = self.browser.new_context(java_script_enabled=False)
         page = context.new_page()
-        page.goto(self.url)
+        page.goto(self.url+"#population")
         expect(page.get_by_role("heading",name="Japan, in data.")).to_be_visible()
         expect(page.locator("#languages")).to_be_hidden()
+        page.locator(".feature-link").click()
+        expect(page).to_have_url(self.url+"datasets/population/")
         expect(page.locator("#chart-panel")).to_be_visible()
         expect(page.locator(".download-formats a")).to_have_count(0)
         expect(page.locator("#availability-note")).to_be_visible()
