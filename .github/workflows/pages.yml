@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/check_site.py
+        env:
+          VERIFY_UPSTREAM: "1"
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -33,3 +36,32 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployed entry point and exact mirrors
+        run: |
+          for file in index.html app.mjs release-state.mjs release-index.json releases/population-totals-v1/manifest.json releases/population-totals-v1/facts.json; do
+            for attempt in 1 2 3 4 5; do
+              if curl --fail --silent --show-error --location --max-time 20 "https://nihonmetrics.github.io/$file?verify=$GITHUB_SHA" -o "$RUNNER_TEMP/deployed" && cmp "public/$file" "$RUNNER_TEMP/deployed"; then
+                echo "Deployed exact bytes: $file"
+                break
+              fi
+              test "$attempt" != 5
+              sleep 5
+            done
+          done
+      - name: Install pinned browser test driver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nihonmetrics-browser"
+          "$RUNNER_TEMP/nihonmetrics-browser/bin/python" -m pip install --disable-pip-version-check playwright==1.62.0
+      - name: Test deployed official site on desktop and mobile
+        env:
+          NIHONMETRICS_LIVE_URL: https://nihonmetrics.github.io/
+        run: |
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -n "$browser"
+          CHROMIUM_BIN="$browser" "$RUNNER_TEMP/nihonmetrics-browser/bin/python" tests/check_browser.py

@@ -171,3 +171,23 @@ html:not([lang="en"]) h1 { font-size: clamp(2.75rem, 5.7vw, 4.9rem); line-height
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Exact-release view: zero-baseline bars, visible values, native table/links. */
+.status-pill.published { background: #e8f2e8; color: #24572f; border-color: #8aad8c; }
+.status-pill.published .status-dot { background: #357044; }
+.release-view { padding: 1.25rem; min-width: 0; }
+.population-chart { margin: 0; }
+.population-chart figcaption, .population-table caption { font-weight: 700; text-align: left; line-height: 1.4; }
+.population-chart p, .release-view > p { color: var(--muted); font-size: .83rem; }
+.population-bars { list-style: none; margin: 1.2rem 0; padding: 0; display: grid; gap: 1rem; }
+.bar-label { display: flex; justify-content: space-between; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.bar-track { height: 1.35rem; background: #e9e5df; margin-top: .25rem; }
+.bar-fill { height: 100%; display: block; background: var(--navy); }
+.population-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.population-table caption { margin-bottom: .8rem; }
+.population-table th, .population-table td { border-bottom: 1px solid var(--line); padding: .65rem .3rem; text-align: left; overflow-wrap: anywhere; }
+.population-table td { text-align: right; }
+.download-link { min-height: 44px; border-style: solid; overflow-wrap: anywhere; justify-content: center; }
+.release-references { border-top: 1px solid var(--line); padding: .8rem 0; }
+.release-references p { font-size: .8rem; overflow-wrap: anywhere; }
+@media (max-width: 460px) { .release-view { padding: 1rem; } .population-table { font-size: .8rem; } }
