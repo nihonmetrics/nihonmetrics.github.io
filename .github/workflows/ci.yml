@@ -11,8 +11,19 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nihonmetrics/nihonmetrics
+          ref: 11f747b4ab8013830a67536be84b841ae2150b25
+          path: .core
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r .core/requirements.txt
       - run: python3 tests/check_site.py
         env:
+          VERIFIED_CORE_PATH: ".core"
           VERIFY_UPSTREAM: "1"
           GH_TOKEN: ${{ github.token }}
       - name: Ensure CJK fonts for browser review

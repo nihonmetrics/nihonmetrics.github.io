@@ -70,3 +70,42 @@ test("release uncertainty and unreviewed translation copy exists in every langua
     assert.ok(copy.translationNote.length>12);
   }
 });
+
+import { readRelease as readHistorical, PINS as historicalPins } from "../public/history-state.mjs";
+const historicalFetcher=async (url,options)=>{
+  assert.equal(options.credentials,"same-origin");assert.equal(options.redirect,"error");assert.equal(options.cache,"no-store");
+  const path=url.href.slice(root.href.length);
+  assert.ok(["history-index.json","releases/population-history-ja-corrected-v1/manifest.json","releases/population-history-ja-corrected-v1/facts.json"].includes(path));
+  return {ok:true,arrayBuffer:async()=>fs.readFileSync(url)};
+};
+test("historical exact 25 observations, five benchmarks and ten boundaries; distinct editions",async()=>{
+  const r=await readHistorical(historicalFetcher);
+  assert.ok(r);assert.equal(r.facts.length,25);
+  assert.deepEqual(r.facts.map(f=>f.period_id),Array.from({length:25},(_,i)=>String(2000+i)));
+  assert.equal(r.facts.filter(f=>f.observation_type==="census_benchmark").length,5);
+  assert.equal(r.facts.filter(f=>f.methodology_boundary!=="none").length,10);
+  assert.equal(r.manifest.artifacts["facts.csv.gz"].sha256,historicalPins["facts.csv.gz"]);
+  assert.equal(r.manifest.artifacts["facts.parquet"].sha256,historicalPins["facts.parquet"]);
+  assert.equal(r.manifest.comparison_policy.automatic_comparisons,false);
+  assert.deepEqual(r.manifest.comparison_policy.joins,[]);
+  const original=await readRelease(fetcher);assert.equal(original.facts.length,4);
+  assert.notEqual(original.manifest.dataset_id,r.manifest.dataset_id);
+});
+for(const file of ["history-index.json","manifest.json","facts.json"]){
+  for(const failure of ["404","malformed","tampered","offline","wrong edition"]){
+    test("historical denies "+file+" "+failure,async()=>{
+      const result=await readHistorical(async(url,opt)=>{
+        if(!url.pathname.endsWith(file))return historicalFetcher(url,opt);
+        if(failure==="404")return {ok:false};
+        if(failure==="offline")throw Error("network");
+        if(failure==="malformed")return {ok:true,arrayBuffer:async()=>Buffer.from("invalid")};
+        if(failure==="wrong edition"){
+          const old=file==="history-index.json"?"release-index.json":"releases/population-totals-v1/"+file;
+          return {ok:true,arrayBuffer:async()=>fs.readFileSync(new URL(old,root))};
+        }
+        const bytes=fs.readFileSync(url);bytes[0]^=1;return {ok:true,arrayBuffer:async()=>bytes};
+      });
+      assert.equal(result,null);
+    });
+  }
+}
