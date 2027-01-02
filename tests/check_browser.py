@@ -234,7 +234,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_engineering_deep_links_keyboard_and_provenance(self):
         self.open("methods/")
-        expect(self.page.get_by_role("heading",name="Evidence, before interpretation.")).to_be_visible()
+        expect(self.page.get_by_role("heading",name="Evidence, before interpretation.",level=1)).to_be_visible()
         expect(self.page.locator(".engineering-hub")).to_have_attribute("lang","en")
         expect(self.page.locator(".engineering-flow li")).to_have_count(4)
         expect(self.page.locator(".contract-formats li")).to_have_count(3)
