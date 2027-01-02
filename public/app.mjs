@@ -1,6 +1,7 @@
 import { MESSAGES } from "./messages.mjs";
 import * as annual from "./release-state.mjs";
 import * as historical from "./history-state.mjs";
+import * as censusbase2025 from "./censusbase2025-state.mjs";
 
 const languages = ["en", "ja", "zh", "ko"];
 const normalize = (text) => text.normalize("NFKC").toLocaleLowerCase().trim();
@@ -13,11 +14,11 @@ const result = dom.getElementById("search-status");
 const empty = dom.getElementById("no-results");
 const availabilityNote = dom.getElementById("availability-note");
 let language = "en";
-const editions = {historical, annual};
-const verified = {historical:null, annual:null};
+const editions = {historical, annual, censusbase2025};
+const verified = {historical:null, annual:null, censusbase2025:null};
 let selected = "historical";
 const onPopulation = !!dom.getElementById("chart-data");
-const entry = () => onPopulation ? selected : verified.historical ? "historical" : "annual";
+const entry = () => onPopulation ? selected : Object.keys(editions).find(key=>verified[key]) || "historical";
 const regions = [dom.querySelector(".status-brief"), dom.querySelector(".dataset-card.featured"), dom.querySelector(".population")].filter(Boolean);
 const datasetLanguage = () => language === "ja" ? "ja" : "en";
 const node = (tag, value, attrs={}) => {
@@ -31,13 +32,15 @@ const english = (tag,text) => node(tag,text,{lang:"en"});
 const link = (text,href) => node("a",text,{href,class:"text-link"});
 const format = n => new Intl.NumberFormat(datasetLanguage()).format(n);
 
-const boundaryLabel = f => f.methodology_boundary==="census_benchmark" ? "Census benchmark" :
+const boundaryLabel = f => f.methodology_boundary==="new_census_base" ? "New final Census-base benchmark" :
+  f.methodology_boundary==="census_benchmark" ? "Census benchmark" :
   f.methodology_boundary==="estimate_transition" ? "Estimate transition" : "Estimate";
-const editionLabel = name => name==="historical" ? "2000–2024 · April 2025 historical edition" : "2021–2024 · selected original annual editions";
+const editionLabel = name => ({historical:"2000–2024 · April 2025 historical edition", annual:"2021–2024 · selected original annual editions",
+  censusbase2025:"2025 · new final Census-base edition"})[name];
 const artifactNames=["facts.csv.gz","facts.parquet","facts.json","manifest.json"];
 
 function renderStatus() {
-  const name=entry(), release=verified[name], config=editions[name], hist=name==="historical";
+  const name=entry(), release=verified[name], config=editions[name], hist=name==="historical", single=name==="censusbase2025", hasBoundary=hist||single;
   const {BASE,PINS,TAG,DATASET}=config;
   const copy=MESSAGES[datasetLanguage()];
   for (const status of dom.querySelectorAll("[data-release-status]")) {
@@ -72,12 +75,11 @@ function renderStatus() {
   const title=localized.label;
   for (const id of ["status-title","estimates-title","population-title"]) if (el(id)) el(id).textContent=title;
   const description=dom.querySelector('[data-i18n="populationDescription"]');
-  if (description) description.textContent=localized.definition;
+  if (description) {description.textContent=localized.definition;description.lang=locale;}
   const setCopy=(selector,text)=>{
     const target=dom.querySelector(selector);if(target) {target.textContent=text;target.lang="en";}
   };
-  const featured=verified.historical && verified.annual ? "2000–2024 historical table and separate 2021–2024 original annual editions." :
-    hist ? "2000–2024 historical table · April 2025 edition." : "Four selected original annual editions, 2021–2024 only.";
+  const featured=Object.keys(editions).filter(key=>verified[key]).map(editionLabel).join("; ")+".";
   setCopy('[data-i18n="firstReleaseDescription"]',featured+" Verified public release.");
   setCopy('[data-i18n="estimatesDescription"]',featured+" National, all ages and both sexes.");
   setCopy('[data-i18n="stageReview"]',"Source rights, quality and EN/JA display reviewed");
@@ -92,7 +94,8 @@ function renderStatus() {
   chart.replaceChildren();tablePanel.replaceChildren();
   const figure=node("figure",null,{class:"population-chart",role:"group","aria-label":title});
   figure.append(node("figcaption",title));
-  if(hist) renderPoints(figure,facts);
+  if(single) renderCensusPoint(figure,facts[0]);
+  else if(hist) renderPoints(figure,facts);
   else {
     const scale=Math.ceil(Math.max(...facts.map(f=>f.value))/10000000)*10000000;
     figure.append(english("p","Persons · bars start at zero; scale ends at "+format(scale)+"."));
@@ -113,13 +116,13 @@ function renderStatus() {
   table.append(node("caption",title));
   const head=node("thead",null),hrow=node("tr",null);
   hrow.append(node("th",period.label,{scope:"col"}),node("th",title,{scope:"col"}));
-  if(hist)hrow.append(english("th","Observation and boundary"));if(hist)hrow.lastElementChild.scope="col";
+  if(hasBoundary){hrow.append(english("th","Observation and boundary"));hrow.lastElementChild.scope="col";}
   head.append(hrow);table.append(head);
   const tbody=node("tbody",null);
   for(const f of facts){
     const tr=node("tr",null,{"data-period":f.period_id});
     tr.append(node("th",f.reference_date,{scope:"row"}),node("td",format(f.value),{"data-value":String(f.value)}));
-    if(hist)tr.append(english("td",boundaryLabel(f)));
+    if(hasBoundary)tr.append(english("td",boundaryLabel(f)));
     tbody.append(tr);
   }
   table.append(tbody);tablePanel.append(table,english("p","Persons; source precision 1,000 persons."));
@@ -132,17 +135,17 @@ function renderStatus() {
   for(const [k,v] of [
     ["Source",hist?"Statistics Bureau of Japan (MIC), Population Estimates as of October 1, 2024, Summary, Table 2, printed p.2":"Statistics Bureau of Japan (MIC), Population Estimates, Table 1, via e-Stat"],
     ["Original table",semantic.sources[0].table_label_ja],
-    ["Coverage",hist?"2000–2024 only; 25 annual October 1 observations, five census benchmarks and ten methodology boundaries. No other years included.":"2021–2024 only; four annual October 1 observations. No gap in this cohort; other years excluded."],
+    ["Coverage",single?"2025 only; one annual October 1 observation. No 2026 annual value or cross-base growth.":hist?"2000–2024 only; 25 annual October 1 observations, five census benchmarks and ten methodology boundaries. No other years included.":"2021–2024 only; four annual October 1 observations. No gap in this cohort; other years excluded."],
     ["Grain","National (JP), all ages, both sexes; annual point-in-time"],
     ["Precision / transformation","Factual cells in thousand persons × 1,000; precision 1,000 persons retained. Processed by NihonMetrics."],
-    ["Vintage",hist?"Single historical table published 2025-04-14; includes census benchmarks and corrected intercensal estimates. Not a splice of annual editions.":"Selected original annual editions on the 2020 Census base; not a later rebase."],
+    ["Vintage",single?"Annual Table 1 published "+semantic.sources[0].released+"; new final 2025 Census-base benchmark, with further apportionment of unknown age and nationality. Not exact census enumeration, old-base monthly or provisional results.":hist?"Single historical table published 2025-04-14; includes census benchmarks and corrected intercensal estimates. Not a splice of annual editions.":"Selected original annual editions on the 2020 Census base; not a later rebase."],
     ["Version / manifest SHA-256",TAG+" · "+PINS["manifest.json"]],
     ["Rights","Source-specific factual-cell reuse and attribution; not Apache-2.0 data."]
   ]){
     const div=node("div",null);div.append(node("dt",k),node("dd",v,k==="Original table"?{lang:"ja"}:{}));dl.append(div);
   }
   const refs=node("div",null,{class:"release-references"});
-  refs.append(node("h4",hist?"Exact historical source":"Exact source editions"));
+  refs.append(node("h4",hist?"Exact historical source":single?"Exact annual 2025 source":"Exact source editions"));
   if(hist){
     const source=semantic.sources[0],p=node("p",null);
     p.append(link("Official Table 2 · published 2025-04-14",source.source_url),node("span"," · "+source.revision));refs.append(p);
@@ -151,12 +154,45 @@ function renderStatus() {
     const source=semantic.sources[i],f=facts[i],p=node("p",null);
     p.append(link(f.period_id+" · "+source.id,source.source_url),node("span"," ("+source.released+"; "+f.source_locator+")"));refs.append(p);
   }
+  if(single){
+    refs.append(english("p","Single benchmark only. No comparison, interpolation, joins, change or growth across Census bases."));
+    const notice=node("div",null,{class:"revision-notice",lang:"en"});
+    notice.append(node("h4","Monthly intercensal correction notice"),
+      node("p","The December 2026 bulletin announces correction of monthly first-day population for November 2020–September 2025. No correction release date is specified in the notice. This is not an admitted revised series or a 2026 annual estimate."),
+      link("Official December 2026 bulletin, page 2",manifest.revision_notice.source_url));
+    refs.append(notice);
+  }
   refs.append(link("Immutable release and attribution","https://github.com/nihonmetrics/demographics/releases/tag/"+TAG),node("p",null));
   const terms=refs.lastElementChild;
   if(!hist)terms.append(link("e-Stat terms","https://www.e-stat.go.jp/en/terms-of-use"),node("span"," · "));
   terms.append(link("Statistics Bureau policy","https://www.stat.go.jp/info/riyou.html"));
   details.replaceChildren(dl,refs);
   renderHistory(name,manifest,facts);
+}
+
+function renderCensusPoint(figure,f){
+  // Exactly one point, with a zero-based axis in source-scale thousands.
+  // Do not call the multi-point renderer: there is no interval or growth.
+  const value=f.value/1000, upper=Math.ceil(value/10000)*10000;
+  const label=f.reference_date+" · "+format(value)+" thousand persons · "+boundaryLabel(f);
+  figure.append(english("p","Thousand persons · zero-based axis · one observation; no line, trend or growth rate."));
+  const chart=node("div",null,{class:"point-chart singleton-chart",lang:"en"});
+  const axis=node("div",null,{class:"point-axis","aria-hidden":"true"});
+  for(const tick of [upper,upper/2,0])axis.append(node("span",format(tick)));
+  const plot=node("div",null,{class:"point-plot"});
+  const list=node("ol",null,{class:"point-list","aria-label":"Single annual 2025 benchmark; focus for exact value"});
+  const li=node("li",null,{class:"point-item"});
+  li.style.left="50%";li.style.bottom=(value/upper*100)+"%";
+  const point=node("button",null,{type:"button",class:"point-mark new_census_base","aria-label":label,title:label,
+    "data-period":f.period_id,"data-value":String(f.value),"data-thousand-persons":String(value),"data-boundary":f.methodology_boundary});
+  const readout=english("p",label);readout.className="point-readout";readout.setAttribute("role","status");
+  const show=()=>{readout.textContent=label;};
+  point.addEventListener("focus",show);point.addEventListener("click",show);
+  li.append(point);list.append(li);plot.append(list);
+  const tick=node("span",f.period_id);tick.style.left="50%";
+  const years=node("div",null,{class:"point-years","aria-hidden":"true"});years.append(tick);
+  const column=node("div",null,{class:"point-column"});column.append(plot,years);chart.append(axis,column);
+  figure.append(chart,readout,english("p","Source precision: 1,000 persons. The Table and immutable downloads retain the same quantity in persons."));
 }
 
 function renderPoints(figure,facts){
@@ -193,22 +229,23 @@ function renderPoints(figure,facts){
 function renderHistory(name,manifest,facts){
   const timeline=el("edition-timeline"),archive=el("edition-archive");
   if(!timeline||!archive)return;
-  const hist=name==="historical";
+  const hist=name==="historical", single=name==="censusbase2025", hasBoundary=hist||single;
   timeline.replaceChildren();
   const entries=hist?facts.filter(f=>f.methodology_boundary!=="none"):facts;
   for(const fact of entries){
     const source=manifest.semantic.sources.find(s=>s.id===fact.source_id);
-    const item=node("li",null,hist?{"data-boundary":fact.methodology_boundary}:{});
+    const item=node("li",null,hasBoundary?{"data-boundary":fact.methodology_boundary}:{});
     const disclosure=node("details",null),heading=node("summary",null);
-    heading.append(node("strong",fact.period_id),node("span",hist?boundaryLabel(fact)+" · "+source.released:"Original annual edition · "+source.released));
+    heading.append(node("strong",fact.period_id),node("span",hasBoundary?boundaryLabel(fact)+" · "+source.released:"Original annual edition · "+source.released));
     const text=node("p","Reference date: "+fact.reference_date+". National total, all ages and both sexes; source precision 1,000 persons.");
     const evidence=node("p",null);evidence.append(link(hist?"Official Table 2":"Official source "+source.id,source.source_url),node("span"," · "+fact.source_locator));
     disclosure.append(heading,text);
-    if(hist)disclosure.append(node("p",manifest.boundaries.find(b=>b.period_id===fact.period_id).reason));
+    if(hasBoundary)disclosure.append(node("p",manifest.boundaries.find(b=>b.period_id===fact.period_id).reason));
+    if(single)disclosure.append(node("p","Notice only: monthly correction November 2020–September 2025; release date not specified."),link("Official December 2026 bulletin",manifest.revision_notice.source_url));
     disclosure.append(evidence);item.append(disclosure);timeline.append(item);
   }
   archive.replaceChildren();
-  for(const key of ["historical","annual"]){
+  for(const key of Object.keys(editions)){
     const section=node("div",null,{class:"archive-edition"});
     section.append(node("h4",editionLabel(key)));
     if(verified[key]){

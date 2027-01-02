@@ -1,4 +1,4 @@
-"""Pin two independent public editions; hosted CI downloads and admits exact bytes."""
+"""Pin three independent public editions; hosted CI downloads and admits exact bytes."""
 import argparse
 import hashlib
 import json
@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1] / "public"
-CORE = "11f747b4ab8013830a67536be84b841ae2150b25"
+CORE = "70b6fd277c7f416887f2a1929b829a00c7e13983"
 RELEASES = (
     dict(tag="population-totals-v1", index="release-index.json",
          registry="4c49c8855c4f35fdde122e7fdcc76360a5e5362d9aa47e0ba7a40881dba2ed3f",
@@ -28,6 +28,15 @@ RELEASES = (
          "facts.json": ("681e2e1702f200517c6d30b13984a8ef1574fa6566ad6dbb4c20166046aba393",24492),
          "facts.csv.gz": ("ebcca3e922fa7a62fcb762ccd7327af8f748cca6a562c5609364285264bf57d4",2948),
          "facts.parquet": ("82357dce5533d7f7e2c8a8a282893ccd3e9e5b770b59aad735c469fe71025be4",9895)}),
+    dict(tag="population-censusbase-2025-v1", index="censusbase2025-index.json",
+         registry="f12d1e912d5574bb55fe157089e0209ee636f2045747f0921df761285ab6c46b",
+         dataset="demographics.estimates.censusbase2025", module="censusbase2025_publication",
+         release_id=507172640,target="c5b6249ff8720c34f0adf649a604080b521f7cc6",
+         pins={
+         "manifest.json": ("09fbcc2b910d956f4b6a86561017453dbdb510aad2ab9f401a8308181e1ac055",37429),
+         "facts.json": ("aa9f1b11c7fc165f258b4fc7b0c7baf483ae55516d1c0d31aa9470bcb4a3ae13",1060),
+         "facts.csv.gz": ("4899739ca01700587a03419d743b6310e45ca0eb666ee3470b4b78a95252b2c0",639),
+         "facts.parquet": ("4cbdcd1dbc376eb993690ae835cd71653b3575f9d1ab239a015ed73fdc4c90d8",7957)}),
 )
 
 
