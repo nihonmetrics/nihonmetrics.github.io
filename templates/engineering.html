@@ -1,16 +1,111 @@
 <section class="page-intro"><p class="eyebrow" data-i18n="navEngineering">Engineering &amp; Methods</p><h1 data-i18n="methodTitle">Evidence, before interpretation.</h1><p class="lead" data-i18n="methodDescription">We preserve the agency’s original definitions, document transformations, and distinguish missing values from zero. When methods or boundaries change, we disclose the break rather than conceal it.</p></section>
-<section id="architecture" class="section" lang="en">
-  <div class="section-heading"><div><h2>From official source to public evidence</h2><p>One reproducible release, multiple ways to explore it.</p></div></div>
-  <ol class="pipeline" aria-label="Federated publication pipeline">
-    <li><span class="pipeline-label">Official source</span><h3>Original tables</h3><p>Exact source, edition, terms and immutable evidence.</p></li>
-    <li><span class="pipeline-label">Shared core</span><h3>Validate &amp; normalize</h3><p>Rights, semantic registry, precision, provenance and quality gates.</p><a href="https://github.com/nihonmetrics/nihonmetrics">Core repository ↗</a></li>
-    <li><span class="pipeline-label">Domain repository</span><h3>Immutable release</h3><p>Manifest, SHA-256 and matching JSON, CSV.gz and Parquet facts.</p><a href="https://github.com/nihonmetrics/demographics">Demographics ↗</a></li>
-    <li><span class="pipeline-label">Static publisher</span><h3>Chart · table · downloads</h3><p>Runtime pin verification and a single release identity. GitHub Pages.</p><a href="https://github.com/nihonmetrics/nihonmetrics.github.io">Publisher ↗</a></li>
-  </ol>
-  <p class="small-note">The flow is implemented for the first population release. Further domains and automated refresh are roadmap items, not deployed capabilities.</p>
-</section>
-<section class="section engineering-case" lang="en">
-  <div class="section-heading"><div><p class="eyebrow">Case study · First public release</p><h2>How one dataset was published</h2></div><a class="text-link" href="/datasets/population/">Open the resulting dashboard →</a></div>
-  <div class="case-grid"><article class="editorial-callout"><h3>Fail closed, then recover</h3><p>The first publication attempt stopped because GitHub draft asset URLs differed from the expected final URLs. A narrowly scoped correction checked the existing draft identity and the same reviewed bytes before publishing; assets were not replaced. The successful job verified native immutability, the actual public URLs and each checksum.</p><a class="text-link" href="https://github.com/nihonmetrics/demographics/pull/3">Demographics PR #3 ↗</a><a class="text-link" href="https://github.com/nihonmetrics/demographics/actions/runs/53064979024/job/164319080209">Publication job evidence ↗</a><a class="text-link" href="https://github.com/nihonmetrics/demographics/releases/tag/population-totals-v1">Immutable population-totals-v1 ↗</a></article><article class="editorial-callout"><h3>Protected changes, tested deployment</h3><p>Feature branch → linked PR → mandatory exact-head checks → protected merge → main CI → GitHub Pages deployment → verification of live bytes and browser behavior. Mandatory checks cannot be bypassed; the separately configured owner-only PR review exception is not an independent human review or a generally available bypass.</p><a class="text-link" href="https://github.com/nihonmetrics/nihonmetrics.github.io/pull/5">First live data integration PR #5 ↗</a><a class="text-link" href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/main/.github/workflows/ci.yml">Website CI workflow ↗</a><a class="text-link" href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/main/.github/workflows/pages.yml">Pages deployment and live checks ↗</a></article></div>
-</section>
-<section class="section" lang="en"><h2>Scientific method &amp; revision policy</h2><div class="method-list expanded-methods"><article><h3>Rights and attribution</h3><p>Review the specific factual scope, exceptions, source terms and transformation notice. Code is licensed separately from data.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/3">Rights policy ↗</a></article><article><h3>Semantic registry</h3><p>Stable identifiers, geography, period, units, missingness and revision metadata. EN/JA reviewed display for v1; ZH/KO dataset review pending.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/9">Canonical schema ↗</a></article><article><h3>Comparability</h3><p>Do not infer joins or changes across incompatible source definitions or methodological transitions. Preserve original editions.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/11">Compatibility gates ↗</a></article><article><h3>Versioned release and refresh</h3><p>Every new vintage has its own manifest and immutable checksums. Chart, table and download use the same facts. Cadence monitoring and historical archive automation remain planned.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/30">Refresh roadmap ↗</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/issues/33">Edition archive ↗</a></article></div></section>
+<div class="engineering-hub" lang="en">
+  <div class="engineering-overview">
+    <div class="engineering-live">
+      <p class="eyebrow">Verified publication · 2 January 2027</p>
+      <h2>One chain of evidence.<br>Four independent editions.</h2>
+      <dl class="engineering-figures"><div><dt>Immutable editions</dt><dd>4</dd></div><div><dt>Distinct calendar years represented</dt><dd>74</dd></div></dl>
+      <p>Coverage is not a continuous comparable series. The public dashboard keeps each source edition, population scope and method separate.</p>
+      <a class="engineering-live-link" href="/datasets/population/">Explore the population dashboard <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="engineering-contents">
+      <h2>Explore the system</h2>
+      <p class="small-note">Technical notes in English. Scientific display labels use the existing reviewed EN/JA policy and English fallback for ZH/KO.</p>
+      <ul class="engineering-jumps" aria-label="Engineering sections">
+        <li><a href="#architecture">Federated architecture <span aria-hidden="true">↓</span></a></li>
+        <li><a href="#release-contract">One release, three encodings <span aria-hidden="true">↓</span></a></li>
+        <li><a href="#quality-gates">Source &amp; scientific review <span aria-hidden="true">↓</span></a></li>
+        <li><a href="#publication-case">Case study: fail closed <span aria-hidden="true">↓</span></a></li>
+        <li><a href="#deployment">Protected delivery <span aria-hidden="true">↓</span></a></li>
+        <li><a href="#change-detection">Change detection &amp; limits <span aria-hidden="true">↓</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="architecture" class="section" aria-labelledby="architecture-title">
+    <div class="section-heading"><div><h2 id="architecture-title">From official source to public evidence</h2><p>Independent repository responsibilities, joined by a versioned release contract—not by copying source data into the website.</p></div></div>
+    <figure class="engineering-diagram">
+      <ol class="engineering-flow" aria-label="Federated publication pipeline in processing order">
+        <li><span class="engineering-role">Source authority</span><h3>Official tables</h3><p>Exact table, release date, original labels, terms and original precision.</p><span class="engineering-output">Evidence &amp; approved scope</span></li>
+        <li><span class="engineering-role">Shared core</span><h3>Validate &amp; normalize</h3><p>Portable Python contracts, canonical semantics, provenance and quality gates.</p><a href="https://github.com/nihonmetrics/nihonmetrics">Core repository</a><span class="engineering-output">Verified release contract</span></li>
+        <li><span class="engineering-role">Domain repository</span><h3>Immutable release</h3><p>Demographics owns independently versioned assets and the exact manifest.</p><a href="https://github.com/nihonmetrics/demographics">Demographics repository</a><span class="engineering-output">Manifest + facts</span></li>
+        <li><span class="engineering-role">Static publisher</span><h3>Explore &amp; cite</h3><p>Verify release identity; render chart, table, attribution and download links.</p><a href="https://github.com/nihonmetrics/nihonmetrics.github.io">Publisher repository</a><span class="engineering-output">GitHub Pages</span></li>
+      </ol>
+      <figcaption>The arrows follow the admitted evidence, not a live connection to agency databases. Demographics is the implemented domain; other domains remain planned. Raw source files are not served by Pages.</figcaption>
+    </figure>
+    <div class="engineering-evidence"><a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/FEDERATION.md">Federation design (ADR 007)</a><a href="https://github.com/nihonmetrics/nihonmetrics/issues/33">Edition archive and methodology</a></div>
+  </section>
+
+  <section id="release-contract" class="section" aria-labelledby="contract-title">
+    <div class="section-heading"><div><h2 id="contract-title">One release, three encodings</h2><p>A versioned registry binds the stable dataset ID and version to an explicit release location and manifest SHA-256. The manifest binds semantic identity, source attribution, artifact names, sizes, rows and SHA-256 digests. No mutable “latest” pointer.</p></div></div>
+    <figure class="engineering-diagram contract-diagram">
+      <div class="contract-root"><span class="engineering-role">Immutable identity and checksums</span><h3><code>manifest.json</code></h3><p>One exact curated observation sequence</p></div>
+      <ul class="contract-formats" aria-label="Three encodings of the same exact curated facts">
+        <li><h3><code>facts.json</code></h3><p>Accessible chart and source-row table</p></li>
+        <li><h3><code>facts.csv.gz</code></h3><p>Compressed, portable tabular download</p></li>
+        <li><h3><code>facts.parquet</code></h3><p>Compressed, typed columnar download</p></li>
+      </ul>
+      <figcaption>The domain verifier checks exact content, canonical encodings, and row parity. Publisher CI independently redownloads all four immutable assets, replays the pinned core verifier and checks the JSON/manifest mirrors. The browser verifies the selected JSON/manifest pins before exposing the chart, table or versioned download controls. Missing or changed bytes block that edition.</figcaption>
+    </figure>
+    <div class="engineering-evidence"><a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/PUBLIC-AGGREGATE.md">Public release admission contract</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/5db83c97f8176d140b12e4be9263a60a826e1841/tests/check_release.py">Publisher parity verifier</a></div>
+    <h3 class="engineering-subheading">Public editions, independently selectable</h3>
+    <ul class="engineering-editions" aria-label="Four verified public releases">
+      <li><div><strong>1872–1919</strong><p>Pre-Census Japanese nationals; historical Japan proper, calendar and method boundaries.</p></div><a href="https://github.com/nihonmetrics/demographics/releases/tag/population-precensus-1872-v1">Pre-Census release</a></li>
+      <li><div><strong>2000–2024</strong><p>April 2025 historical edition; census benchmarks and method transitions.</p></div><a href="https://github.com/nihonmetrics/demographics/releases/tag/population-history-ja-corrected-v1">Historical release</a></li>
+      <li><div><strong>2021–2024</strong><p>Original annual editions; preserve the separately released observations.</p></div><a href="https://github.com/nihonmetrics/demographics/releases/tag/population-totals-v1">Original annual release</a></li>
+      <li><div><strong>2025</strong><p>Single annual point on the new final Census base; no cross-base growth claim.</p></div><a href="https://github.com/nihonmetrics/demographics/releases/tag/population-censusbase-2025-v1">Census-base release</a></li>
+    </ul>
+    <p class="small-note">74 distinct years across the four editions; overlapping years are counted once for coverage only, not harmonized, summed or compared. The 1920–1999 interval remains held; 2026 annual data is not admitted.</p>
+  </section>
+
+  <section id="quality-gates" class="section" aria-labelledby="quality-title">
+    <div class="section-heading"><div><h2 id="quality-title">A release must earn admission</h2><p>Four separate review scopes. A staging decision cannot silently authorize public quality or language display. Changed scope, definition or bytes require the applicable exact review again.</p></div></div>
+    <ol class="engineering-gates" aria-label="Separate review scopes A through D">
+      <li><span class="gate-letter" aria-hidden="true">A</span><div><p class="engineering-role">A · Source rights</p><h3>Specific reuse &amp; attribution</h3><p>Check source-specific terms, original factual scope, exceptions and processing disclosure. Apache-2.0 covers original code, not agency data.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/3">Rights policy issue</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/RIGHTS.md">Rights contract</a></div></li>
+      <li><span class="gate-letter" aria-hidden="true">B</span><div><p class="engineering-role">B · Mapping and meaning</p><h3>Reproducible private staging</h3><p>Bind original source locator, date, scope, unit, precision, explicit missingness and revision to stable semantic identifiers. No release permission from A/B alone.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/9">Canonical schema issue</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/SEMANTIC-REGISTRY.md">Semantic registry</a></div></li>
+      <li><span class="gate-letter" aria-hidden="true">C</span><div><p class="engineering-role">C · Public quality</p><h3>Exact candidate evidence</h3><p>Review the specific public manifest, source parity, boundaries, precision, attribution, exclusions and compressed artifact parity. Verify the unchanged release candidate.</p><a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/PUBLIC-AGGREGATE.md">Quality admission rules</a></div></li>
+      <li><span class="gate-letter" aria-hidden="true">D</span><div><p class="engineering-role">D · Language</p><h3>Exact reviewed wording</h3><p>Canonical labels and definitions are structured in EN/JA/ZH/KO. Public dataset wording is reviewed only in EN/JA for these releases; ZH/KO remain draft and use honest English fallback.</p><a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/SEMANTIC-REGISTRY.md#localization-and-review">Language review contract</a></div></li>
+    </ol>
+    <div class="engineering-boundary"><h3>Comparability is a separate gate</h3><p>Shared labels or adjacent dates do not establish compatible definitions, denominators, geography, grain, vintage or methods. Comparisons and joins are default-deny without affirmative evidence. The live dashboard shows original points, not unsupported growth, peaks, indexes, projections or age/sex detail.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/11">Comparability issue</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/COMPARABILITY.md">Exact comparability contract</a></div>
+  </section>
+
+  <section id="publication-case" class="section engineering-case" aria-labelledby="case-title">
+    <div class="section-heading"><div><p class="eyebrow">Case study · 1 January 2027</p><h2 id="case-title">How the first dataset was published</h2><p>The initial <code>population-totals-v1</code> attempt stopped instead of treating a draft URL mismatch as a successful release. The series uses the Statistics Bureau of Japan Population Estimates, national annual October 1 totals, original 2021–2024 editions, processed by NihonMetrics. See the <a href="https://www.e-stat.go.jp/stat-search/files?page=1&amp;layout=dataset&amp;toukei=00200524&amp;tstat=000000090001&amp;cycle=7&amp;tclass1=000001011679&amp;stat_infid=000032191042&amp;toukei_kind=6&amp;tclass2val=0">first exact official table catalog (000032191042)</a> and the dashboard’s edition-specific source citations.</p></div><a class="text-link" href="/datasets/population/">Open the resulting dashboard →</a></div>
+    <ol class="case-steps" aria-label="Verified first publication attempt and recovery">
+      <li class="case-blocked"><p class="engineering-role">Stopped · 09:47 JST</p><h3>Draft identity mismatch</h3><p>GitHub's temporary draft asset URLs differed from the expected final tag URLs. The mandatory data checks had passed, but publication failed closed before the draft became public.</p><a href="https://github.com/nihonmetrics/demographics/actions/runs/53064465575/job/164317326281">Failed publication job</a></li>
+      <li><p class="engineering-role">Corrected · Protected PR</p><h3>Recheck the exact draft</h3><p>PR #3 restricted recovery to the existing inspected draft and original target. It checked identity, asset IDs, sizes, URLs and redownloaded SHA-256 twice. No asset creation, replacement or deletion.</p><a href="https://github.com/nihonmetrics/demographics/pull/3">Demographics PR #3</a></li>
+      <li class="case-verified"><p class="engineering-role">Verified · 09:52 JST</p><h3>Publish and read back</h3><p>The successful job verified native immutability, final versioned public URLs and all four exact checksums; the same reviewed bytes became public.</p><a href="https://github.com/nihonmetrics/demographics/actions/runs/53064979024/job/164319080209">Successful publication job</a></li>
+    </ol>
+    <details class="engineering-checksum">
+      <summary>Inspect the exact four SHA-256 checksums</summary>
+      <p>These are the public release digests checked in the recovery and public readback, not population values. See the <a href="https://github.com/nihonmetrics/demographics/releases/tag/population-totals-v1">immutable release record</a>.</p>
+      <dl>
+        <div><dt>manifest.json</dt><dd><code>89a4ba80bd3db5cbb3780109971a1a16b2de1e7f3fcd5317390d5b62b79646a4</code></dd></div>
+        <div><dt>facts.json</dt><dd><code>c2b40a310e87d369a4d91706753c8c15d0ece7eae637a13cf87807ad365aad05</code></dd></div>
+        <div><dt>facts.csv.gz</dt><dd><code>48ab2ea6afa533b8f326f640531f54d9934353fc2325179c91c0add90b7e772d</code></dd></div>
+        <div><dt>facts.parquet</dt><dd><code>b37f82ecdf5b810b49229fc3cd010d64944c0d7872085fb71134b24f124ae175</code></dd></div>
+      </dl>
+    </details>
+    <p class="small-note">The correction changed verification, not the approved facts or assets. This is evidence of fail-closed engineering, not a claim of independent peer review.</p>
+  </section>
+
+  <section id="deployment" class="section" aria-labelledby="delivery-title">
+    <div class="section-heading"><div><h2 id="delivery-title">Protected changes, tested deployment</h2><p>Every change follows a feature PR. Exact-head mandatory checks must pass on the current base before a permitted protected merge; branch protections prohibit force pushes and deletion. A separate narrow owner-only PR review exception is not a mandatory CI bypass, independent peer review or general contributor permission.</p></div></div>
+    <ol class="delivery-flow" aria-label="Deployment verification sequence">
+      <li><strong>Feature PR</strong><span>Defined scope and exact head</span></li><li><strong>Mandatory CI</strong><span>Current base and checks</span></li><li><strong>Protected merge</strong><span>Post-merge CI</span></li><li><strong>GitHub Pages</strong><span>Deploy and verify live bytes + browser</span></li>
+    </ol>
+    <div class="engineering-evidence"><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/pull/5">First live data integration PR #5</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/5db83c97f8176d140b12e4be9263a60a826e1841/.github/workflows/ci.yml">Pinned website CI workflow</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/blob/5db83c97f8176d140b12e4be9263a60a826e1841/.github/workflows/pages.yml">Pinned Pages workflow</a><a href="https://github.com/nihonmetrics/nihonmetrics.github.io/actions/runs/53299135530/job/165061101621">2 Jan dashboard live verification</a></div>
+    <p class="small-note">The linked 2 January verification checked deployed files byte-for-byte and ran desktop/mobile browser tests against the actual public site. It is a dated evidence snapshot, not a continuously updating CI status widget.</p>
+  </section>
+
+  <section id="change-detection" class="section" aria-labelledby="change-title">
+    <div class="section-heading"><div><h2 id="change-title">Change detection, not automatic publication</h2><p>Publication dates are checked against official product evidence, not inferred from the schedule. New or revised content must pass the same scoped review and immutable release process before a site update.</p></div></div>
+    <div class="engineering-status-list">
+      <article><p class="engineering-state state-live">Implemented in core · Manual pilot</p><h3>Publication calendar</h3><p>PR #51 checked rendered public metadata for five distinct products: ordinary annual October 1, Census-base annual, monthly provisional, monthly final and intercensal monthly correction. Five unchanged results; no data downloads. The April 2027 annual window is expected, not an exact release date.</p><a href="https://github.com/nihonmetrics/nihonmetrics/pull/51">Calendar PR #51</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/PUBLICATION-CALENDAR.md">Calendar design</a></article>
+      <article><p class="engineering-state state-pilot">Implemented in core · Synthetic only</p><h3>Durable local watch</h3><p>PR #52 tested real loopback HTTP 200/304, bounded requests, terms and identity checks, atomic checkpoints, locking, retry backoff and a deduplicated local outbox. Official robots and origin access could not be verified; official transport is disabled.</p><a href="https://github.com/nihonmetrics/nihonmetrics/pull/52">Transport PR #52</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/PUBLICATION-TRANSPORT.md">Transport design</a></article>
+      <article><p class="engineering-state state-planned">Not activated · Future review</p><h3>Scheduled refresh &amp; derived metrics</h3><p>No live origin scheduler, automatic acquisition, notification delivery or automatic release. New source revisions require new immutable vintages. The derived-metric availability contract does not admit unsupported comparisons or calculated population outputs.</p><a href="https://github.com/nihonmetrics/nihonmetrics/issues/30">Refresh issue</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/pull/50">Metric availability PR #50</a> · <a href="https://github.com/nihonmetrics/nihonmetrics/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/POPULATION-METRIC-PACK.md">Metric availability rules</a></article>
+    </div>
+    <p class="small-note">Preserve original releases, source scope and precision. Revision or rollback means a separately verified version/pointer—not altering a published tag. No analyst should splice incompatible series.</p>
+    <a class="text-link" href="#main">Back to top ↑</a>
+  </section>
+</div>

@@ -232,6 +232,71 @@ class BrowserTests(unittest.TestCase):
         self.assert_verified()
         self.assert_no_overflow()
 
+    def test_engineering_deep_links_keyboard_and_provenance(self):
+        self.open("methods/")
+        expect(self.page.get_by_role("heading",name="Evidence, before interpretation.")).to_be_visible()
+        expect(self.page.locator(".engineering-hub")).to_have_attribute("lang","en")
+        expect(self.page.locator(".engineering-flow li")).to_have_count(4)
+        expect(self.page.locator(".contract-formats li")).to_have_count(3)
+        expect(self.page.locator(".engineering-gates li")).to_have_count(4)
+        expect(self.page.locator(".engineering-editions li")).to_have_count(4)
+        expect(self.page.locator(".engineering-figures dd")).to_have_text(["4","74"])
+        expect(self.page.locator(".engineering-status-list")).to_contain_text("Synthetic only")
+        expect(self.page.locator(".engineering-status-list")).to_contain_text("official transport is disabled")
+        expect(self.page.locator(".case-steps a").first).to_have_attribute("href",
+            "https://github.com/nihonmetrics/demographics/actions/runs/53064465575/job/164317326281")
+        expect(self.page.locator(".case-steps a").last).to_have_attribute("href",
+            "https://github.com/nihonmetrics/demographics/actions/runs/53064979024/job/164319080209")
+        self.assert_no_overflow()
+        self.shot("methods-desktop.png")
+        for section in ("architecture","release-contract","quality-gates","publication-case","deployment","change-detection"):
+            jump=self.page.locator(f'.engineering-jumps a[href="#{section}"]')
+            jump.focus()
+            self.page.keyboard.press("Enter")
+            expect(self.page).to_have_url(self.url+"methods/#"+section)
+            self.page.reload(wait_until="networkidle")
+            expect(self.page.locator("#"+section)).to_be_visible()
+        self.open("methods/#publication-case")
+        summary=self.page.locator(".engineering-checksum summary")
+        summary.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator(".engineering-checksum")).to_have_attribute("open","")
+        expect(self.page.locator(".engineering-checksum dd")).to_have_count(4)
+        expect(self.page.locator(".engineering-checksum dd").first).to_have_text(
+            "89a4ba80bd3db5cbb3780109971a1a16b2de1e7f3fcd5317390d5b62b79646a4")
+        self.assert_no_overflow()
+        self.assertEqual(self.errors,[])
+        self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
+
+    def test_engineering_320px_locale_and_no_js(self):
+        self.page.set_viewport_size({"width":320,"height":780})
+        self.open("methods/")
+        for lang in ("ja","zh","ko","en"):
+            self.page.locator(f'[data-language="{lang}"]').click()
+            expect(self.page.locator("html")).to_have_attribute("lang",lang)
+            expect(self.page.locator(".engineering-hub")).to_have_attribute("lang","en")
+            if lang != "en":
+                expect(self.page.locator("#editorial-note")).to_be_visible()
+            self.assert_no_overflow()
+        self.page.locator(".engineering-checksum summary").click()
+        self.assert_no_overflow()
+        self.shot("methods-320px.png")
+        # Check the real no-script entry; anchors and native disclosure are
+        # not dependent on the site runtime.
+        context=self.browser.new_context(java_script_enabled=False,viewport={"width":320,"height":780})
+        try:
+            page=context.new_page()
+            page.goto(self.url+"methods/#architecture",wait_until="networkidle")
+            expect(page.locator("#architecture")).to_be_visible()
+            page.locator('.engineering-jumps a[href="#publication-case"]').click()
+            expect(page).to_have_url(self.url+"methods/#publication-case")
+            page.locator(".engineering-checksum summary").click()
+            expect(page.locator(".engineering-checksum dd")).to_have_count(4)
+            expect(page.locator(".engineering-checksum dd").first).to_be_visible()
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
+        finally:
+            context.close()
+
     def test_nonempty_index_is_denied_even_if_claiming_approval(self):
         self.page.route("**/release-index.json", lambda route: route.fulfill(
             json={"schema":"nihonmetrics.publisher-awaiting-release.v1","releases":[{"publication_enabled":True,"classification":"official","path":"sample.csv.gz"}]}))

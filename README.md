@@ -198,3 +198,13 @@ exact admitted reference-year query parameters. The existing full-edition
 download links, source definitions, manifest pins and archive are unchanged.
 No comparisons, derived population metrics or new source editions are admitted
 by the interface.
+
+### Engineering & Methods
+
+The [Methods hub](https://nihonmetrics.github.io/methods/) explains the actual source-to-publication
+pipeline with native diagrams, separate review scopes, the first
+fail-closed publication recovery and pinned CI/deployment evidence.
+See [the design and verification notes](docs/ENGINEERING-METHODS.md).
+Manual calendar and synthetic transport pilots are distinguished from
+the four live immutable editions; automated origin monitoring is not
+activated. New browser tests cover stable links and 320px layout.

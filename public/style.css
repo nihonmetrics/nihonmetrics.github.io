@@ -441,3 +441,100 @@ html:not([lang="en"]) h1 { font-size: clamp(2.75rem, 5.7vw, 4.9rem); line-height
 .coverage-marker.recorded-boundary {border-radius:0;border-width:2px;}
 .coverage-marker.none.recorded-boundary {background:var(--canvas);}
 .coverage-description {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+/* Engineering & Methods: native, route-scoped diagrams and evidence panels. */
+body[data-page="/methods/"] .engineering-hub { --method-edge:#c9c7c1; }
+.engineering-hub :is(p, a, code, dt, dd) { overflow-wrap:anywhere; }
+.engineering-hub p { margin:.55rem 0; }
+.engineering-hub a { font-weight:650; }
+.engineering-overview { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:1.2rem; margin-bottom:clamp(2rem,5vw,4rem); }
+.engineering-live { background:var(--navy); color:var(--canvas); padding:clamp(1.25rem,3.4vw,2.5rem); border-top:4px solid var(--red); min-width:0; }
+.engineering-live :is(h2,a) { color:var(--canvas); }
+.engineering-live h2 { font:600 clamp(1.85rem,3.5vw,3.15rem)/1.14 var(--serif); letter-spacing:-.035em; }
+.engineering-live .eyebrow { color:#e9ded4; margin-bottom:.75rem; }
+.engineering-live p:not(.eyebrow) { color:#e8edf4; font-size:.94rem; }
+.engineering-figures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:1.35rem 0; padding:1rem 0; border-block:1px solid #ffffff43; }
+.engineering-figures div { display:flex; flex-direction:column-reverse; gap:.25rem; justify-content:flex-end; }
+.engineering-figures dt { font-size:.8rem; color:#e8edf4; line-height:1.35; }
+.engineering-figures dd { font:600 2.6rem/1 var(--serif); margin:0; }
+.engineering-live-link { display:inline-flex; align-items:center; gap:.6rem; min-height:44px; margin-top:.55rem; }
+.engineering-hub .engineering-live a:focus-visible { outline-color:var(--canvas); }
+.engineering-contents { background:var(--canvas); border:1px solid var(--line); padding:clamp(1rem,2.6vw,2rem); min-width:0; }
+.engineering-contents h2 { font:600 1.75rem/1.2 var(--serif); }
+.engineering-jumps { margin:.8rem 0 0; padding:0; list-style:none; }
+.engineering-jumps li { border-top:1px solid var(--line); }
+.engineering-jumps a { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.55rem 0; min-height:44px; text-decoration:none; }
+.engineering-jumps a:hover { text-decoration:underline; }
+.engineering-diagram { margin:0; padding:clamp(.85rem,2.3vw,1.6rem); background:var(--canvas); border:1px solid var(--line); }
+.engineering-diagram figcaption { color:var(--muted); border-top:1px solid var(--line); padding-top:1rem; font-size:.9rem; margin-top:1.15rem; }
+.engineering-flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.5rem; margin:0; padding:0; list-style:none; }
+.engineering-flow li { min-width:0; position:relative; display:flex; flex-direction:column; padding:1.15rem; border:1px solid var(--method-edge); border-top:3px solid var(--navy); background:var(--paper); }
+.engineering-flow li:not(:last-child)::after { content:""; position:absolute; top:41%; left:calc(100% + .45rem); width:.65rem; height:.65rem; border-right:2px solid var(--red); border-top:2px solid var(--red); transform:rotate(45deg); }
+.engineering-role { color:var(--red-ink); font-weight:750; font-size:.76rem; }
+.engineering-flow h3 { font:600 1.35rem/1.2 var(--serif); margin-top:.35rem; }
+.engineering-flow p,.contract-formats p { color:var(--muted); font-size:.9rem; }
+.engineering-flow a { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
+.engineering-output { margin-top:auto; padding-top:.85rem; border-top:1px solid var(--line); color:var(--navy); font-size:.78rem; font-weight:700; }
+.engineering-evidence { display:flex; flex-wrap:wrap; gap:.35rem 1.6rem; margin:1rem 0; }
+.engineering-evidence a { min-height:44px; display:inline-flex; align-items:center; font-size:.9rem; }
+.contract-root { max-width:35rem; margin:0 auto 1.6rem; padding:1rem 1.25rem; background:var(--paper); border:1px solid var(--method-edge); border-top:3px solid var(--navy); text-align:center; }
+.contract-root p { color:var(--muted); }
+.contract-formats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; position:relative; list-style:none; padding:1.1rem 0 0; margin:0; }
+.contract-formats::before { content:""; position:absolute; top:0; left:16.666%; right:16.666%; border-top:2px solid var(--method-edge); }
+.contract-formats::after { content:""; position:absolute; top:-1.6rem; left:50%; height:1.6rem; border-left:2px solid var(--method-edge); }
+.contract-formats li { position:relative; min-width:0; padding:1rem; border:1px solid var(--method-edge); text-align:center; background:var(--canvas); }
+.contract-formats li::before { content:""; position:absolute; top:-1.15rem; left:50%; height:1.1rem; border-left:2px solid var(--method-edge); }
+.contract-formats h3 { font-size:1rem; }
+.engineering-subheading { font:600 1.6rem/1.25 var(--serif); margin:1.5rem 0 .7rem; }
+.engineering-editions { list-style:none; padding:0; margin:0; border-block:1px solid var(--line); }
+.engineering-editions li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,12rem); align-items:center; gap:.55rem 1.5rem; padding:.8rem 0; }
+.engineering-editions li+li { border-top:1px solid var(--line); }
+.engineering-editions strong { color:var(--navy); font-size:1.1rem; }
+.engineering-editions p { font-size:.88rem; color:var(--muted); margin:.15rem 0; }
+.engineering-editions a { display:flex; align-items:center; min-height:44px; font-size:.88rem; justify-self:start; }
+.engineering-gates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; list-style:none; padding:0; margin:0; }
+.engineering-gates li { display:grid; grid-template-columns:2.5rem minmax(0,1fr); gap:.85rem; background:var(--canvas); border:1px solid var(--line); padding:1.15rem; }
+.engineering-gates .gate-letter { border:1px solid var(--navy); color:var(--navy); display:grid; place-items:center; width:2.5rem; height:2.5rem; font:600 1.6rem/1 var(--serif); }
+.engineering-gates .engineering-role { margin:0 0 .25rem; }
+.engineering-gates p:not(.engineering-role),.engineering-boundary p { color:var(--muted); font-size:.9rem; }
+.engineering-gates a,.engineering-boundary a { font-size:.88rem; display:inline-block; padding:.45rem 0; }
+.engineering-boundary { border-left:3px solid var(--red); padding:1rem 1.25rem; background:var(--soft-red); margin-top:1.2rem; }
+.case-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; padding:0; margin:0; }
+.case-steps li { min-width:0; display:flex; flex-direction:column; background:var(--canvas); border:1px solid var(--line); border-top:3px solid var(--navy); padding:1.3rem; }
+.case-steps h3 { font:600 1.4rem/1.2 var(--serif); }
+.case-steps p:not(.engineering-role) { color:var(--muted); font-size:.9rem; }
+.case-steps li a { margin-top:auto; padding-top:.7rem; display:flex; align-items:center; min-height:44px; font-size:.88rem; }
+.case-steps .case-blocked { border-top-color:var(--red); background:var(--soft-red); }
+.engineering-checksum { margin:1.1rem 0; padding:0 1.15rem 0; border:1px solid var(--line); background:var(--canvas); }
+.engineering-checksum summary { min-height:44px; cursor:pointer; padding:.85rem 0; color:var(--navy); font-weight:700; }
+.engineering-checksum dl { margin:1rem 0; }
+.engineering-checksum dl div { padding:.75rem 0; border-top:1px solid var(--line); }
+.engineering-checksum dt { font-weight:700; font-size:.9rem; }
+.engineering-checksum dd { margin:0; color:var(--muted); font-size:.85rem; word-break:break-all; }
+.delivery-flow { list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:0; margin:0; background:var(--canvas); border:1px solid var(--line); }
+.delivery-flow li { display:flex; flex-direction:column; gap:.3rem; padding:1rem; border-left:3px solid var(--navy); }
+.delivery-flow li+li { border-left:1px solid var(--line); }
+.delivery-flow strong { color:var(--navy); }
+.delivery-flow span { font-size:.85rem;color:var(--muted); }
+.engineering-status-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.engineering-status-list article { min-width:0; border:1px solid var(--line); background:var(--canvas); padding:1.2rem; }
+.engineering-status-list h3 { font:600 1.45rem/1.2 var(--serif); }
+.engineering-status-list p:not(.engineering-state) { color:var(--muted); font-size:.9rem; }
+.engineering-status-list a { display:inline-block; font-size:.86rem; padding:.4rem 0; }
+.engineering-state { font-size:.76rem; font-weight:750; border-bottom:1px solid var(--line); padding-bottom:.5rem; margin:0 0 .7rem!important; color:var(--navy); }
+.engineering-state.state-pilot,.engineering-state.state-planned { color:var(--red-ink); }
+@media(max-width:900px) {
+  .engineering-flow { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .engineering-flow li:nth-child(2)::after { display:none; }
+  .engineering-status-list { grid-template-columns:1fr; }
+}
+@media(max-width:640px) {
+  .engineering-overview,.engineering-flow,.engineering-gates,.case-steps,.contract-formats,.delivery-flow,.engineering-editions li { grid-template-columns:1fr; }
+  .engineering-flow { gap:1.6rem; }
+  .engineering-flow li:not(:last-child)::after,.engineering-flow li:nth-child(2)::after { display:block; top:calc(100% + .35rem); left:calc(50% - .3rem); transform:rotate(135deg); }
+  .contract-formats { padding-top:0; gap:.65rem; }
+  .contract-formats::before,.contract-formats::after,.contract-formats li::before { display:none; }
+  .contract-root { margin-bottom:.65rem; }
+  .delivery-flow li+li { border-left:3px solid var(--navy); border-top:1px solid var(--line); }
+  .engineering-editions li { gap:.25rem; }
+}
