@@ -155,3 +155,49 @@ for(const file of ["censusbase2025-index.json","manifest.json","facts.json"]){
     });
   }
 }
+
+import {readRelease as readPrecensus,PINS as prePins,BASE as preBase} from "../public/precensus1872-state.mjs";
+const preFetcher=async (url,options)=>{
+  assert.equal(options.credentials,"same-origin");assert.equal(options.redirect,"error");assert.equal(options.cache,"no-store");
+  const path=url.href.slice(root.href.length);
+  assert.ok(["precensus1872-index.json","releases/population-precensus-1872-v1/manifest.json","releases/population-precensus-1872-v1/facts.json"].includes(path));
+  return {ok:true,arrayBuffer:async()=>fs.readFileSync(url)};
+};
+test("pre-census exact 48 literal points, historical-national scope, dates, boundaries and edition isolation",async()=>{
+  const r=await readPrecensus(preFetcher);
+  assert.ok(r);assert.equal(r.facts.length,48);
+  assert.deepEqual(r.facts.map(f=>f.period_id),Array.from({length:48},(_,i)=>String(1872+i)));
+  assert.deepEqual(r.facts.map(f=>f.reference_date),["1872-03-08",...Array.from({length:47},(_,i)=>(1873+i)+"-01-01")]);
+  assert.deepEqual(r.facts.filter(f=>f.methodology_boundary==="boundary").map(f=>f.period_id),["1872","1873","1899"]);
+  assert.ok(r.facts.every(f=>f.precision_persons===1000&&f.value%1000===0&&f.geography_code==="JP-PROPER-PRECENSUS"));
+  assert.equal(r.manifest.selection_policy.diagnostic_reference_date,"1920-01-01");
+  assert.equal(r.manifest.selection_policy.sex_fields,"qa_only_not_contributed");
+  assert.equal(r.manifest.selection_policy.geography_equivalence,"not_established");
+  assert.deepEqual(r.manifest.comparison_policy,{automatic_comparisons:false,cross_boundary_comparisons:false,cross_edition_comparisons:false,cross_series_comparisons:false,display_points_only:true,joins:[]});
+  assert.deepEqual(r.manifest.language_policy.review_required_languages,["en","ja"]);
+  assert.deepEqual(r.manifest.language_policy.unreviewed_languages,["zh","ko"]);
+  assert.equal(r.manifest.artifacts["facts.csv.gz"].sha256,prePins["facts.csv.gz"]);
+  assert.equal(r.manifest.artifacts["facts.parquet"].sha256,prePins["facts.parquet"]);
+  assert.equal(preBase,"https://github.com/nihonmetrics/demographics/releases/download/population-precensus-1872-v1/");
+  const editions=await Promise.all([readRelease(fetcher),readHistorical(historicalFetcher),readCensusbase2025(censusFetcher)]);
+  assert.deepEqual(editions.map(x=>x.facts.length),[4,25,1]);
+  assert.equal(new Set([r,...editions].map(x=>x.manifest.dataset_id)).size,4);
+});
+for(const file of ["precensus1872-index.json","manifest.json","facts.json"]){
+  for(const failure of ["404","malformed","tampered","offline","wrong edition"]){
+    test("pre-census denies "+file+" "+failure,async()=>{
+      const result=await readPrecensus(async(url,opt)=>{
+        if(!url.pathname.endsWith(file))return preFetcher(url,opt);
+        if(failure==="404")return {ok:false};
+        if(failure==="offline")throw Error("network");
+        if(failure==="malformed")return {ok:true,arrayBuffer:async()=>Buffer.from("invalid")};
+        if(failure==="wrong edition"){
+          const old=file==="precensus1872-index.json"?"history-index.json":"releases/population-history-ja-corrected-v1/"+file;
+          return {ok:true,arrayBuffer:async()=>fs.readFileSync(new URL(old,root))};
+        }
+        const bytes=fs.readFileSync(url);bytes[0]^=1;return {ok:true,arrayBuffer:async()=>bytes};
+      });
+      assert.equal(result,null);
+    });
+  }
+}

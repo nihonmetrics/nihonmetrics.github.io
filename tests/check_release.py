@@ -1,4 +1,4 @@
-"""Pin three independent public editions; hosted CI downloads and admits exact bytes."""
+"""Pin four independent public editions; hosted CI downloads and admits exact bytes."""
 import argparse
 import hashlib
 import json
@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1] / "public"
-CORE = "70b6fd277c7f416887f2a1929b829a00c7e13983"
+CORE = "ab121ed5e2091a161db08b7ae4bb5866fe1c378f"
 RELEASES = (
     dict(tag="population-totals-v1", index="release-index.json",
          registry="4c49c8855c4f35fdde122e7fdcc76360a5e5362d9aa47e0ba7a40881dba2ed3f",
@@ -37,6 +37,15 @@ RELEASES = (
          "facts.json": ("aa9f1b11c7fc165f258b4fc7b0c7baf483ae55516d1c0d31aa9470bcb4a3ae13",1060),
          "facts.csv.gz": ("4899739ca01700587a03419d743b6310e45ca0eb666ee3470b4b78a95252b2c0",639),
          "facts.parquet": ("4cbdcd1dbc376eb993690ae835cd71653b3575f9d1ab239a015ed73fdc4c90d8",7957)}),
+    dict(tag="population-precensus-1872-v1", index="precensus1872-index.json",
+         registry="8085dec9c895d4a8e101cc07fb8090ca5723a56ee19ddcfa44a2a401a4d128cb",
+         dataset="demographics.estimates.precensus1872", module="precensus1872_publication",
+         release_id=507347292,target="f63a946c14001c93f0c8b56970e410816dabc580",
+         pins={
+         "manifest.json": ("4e3eedbe572e79a36562380f56df69922ef11034a5e09a2a2f75fe0ae5fe6d30",48191),
+         "facts.json": ("6b6daa6ed282e7278aad215f45ebd96195befa89ec6a64aa807980b16c16b528",54986),
+         "facts.csv.gz": ("860fd742b32b871bf1f8371eb6ef7f45b84dacb7c73dfb8b8b6ba11ab52d536b",5490),
+         "facts.parquet": ("96ad3faf62d5e8f94dbbed238096aa583b349591401128fbba33749c941583d9",13065)}),
 )
 
 

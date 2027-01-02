@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nihonmetrics/nihonmetrics
-          ref: 70b6fd277c7f416887f2a1929b829a00c7e13983
+          ref: ab121ed5e2091a161db08b7ae4bb5866fe1c378f
           path: .core
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify deployed entry point and exact mirrors
         run: |
-          for file in index.html datasets/index.html datasets/population/index.html reports/index.html methods/index.html about/index.html style.css logo.svg app.mjs messages.mjs release-state.mjs release-index.json history-index.json history-state.mjs releases/population-totals-v1/manifest.json releases/population-totals-v1/facts.json releases/population-history-ja-corrected-v1/manifest.json releases/population-history-ja-corrected-v1/facts.json censusbase2025-index.json censusbase2025-state.mjs releases/population-censusbase-2025-v1/manifest.json releases/population-censusbase-2025-v1/facts.json; do
+          for file in index.html datasets/index.html datasets/population/index.html reports/index.html methods/index.html about/index.html style.css logo.svg app.mjs messages.mjs release-state.mjs release-index.json history-index.json history-state.mjs releases/population-totals-v1/manifest.json releases/population-totals-v1/facts.json releases/population-history-ja-corrected-v1/manifest.json releases/population-history-ja-corrected-v1/facts.json censusbase2025-index.json censusbase2025-state.mjs releases/population-censusbase-2025-v1/manifest.json releases/population-censusbase-2025-v1/facts.json precensus1872-index.json precensus1872-state.mjs releases/population-precensus-1872-v1/manifest.json releases/population-precensus-1872-v1/facts.json; do
             for attempt in 1 2 3 4 5; do
               if curl --fail --silent --show-error --location --max-time 20 "https://nihonmetrics.github.io/$file?verify=$GITHUB_SHA" -o "$RUNNER_TEMP/deployed" && cmp "public/$file" "$RUNNER_TEMP/deployed"; then
                 echo "Deployed exact bytes: $file"

@@ -125,7 +125,8 @@ class StaticSiteTests(unittest.TestCase):
             "style.css","logo.svg","app.mjs","messages.mjs","release-state.mjs","release-index.json",
             "history-state.mjs","history-index.json","releases/population-history-ja-corrected-v1/manifest.json","releases/population-history-ja-corrected-v1/facts.json",
             "releases/population-totals-v1/manifest.json","releases/population-totals-v1/facts.json",
-            "censusbase2025-state.mjs","censusbase2025-index.json","releases/population-censusbase-2025-v1/manifest.json","releases/population-censusbase-2025-v1/facts.json"
+            "censusbase2025-state.mjs","censusbase2025-index.json","releases/population-censusbase-2025-v1/manifest.json","releases/population-censusbase-2025-v1/facts.json",
+            "precensus1872-state.mjs","precensus1872-index.json","releases/population-precensus-1872-v1/manifest.json","releases/population-precensus-1872-v1/facts.json"
         })
         self.assertIn("Release not verified. Chart, table and downloads remain unavailable.",population.html)
         self.assertIn("Charts and download controls require JavaScript",population.html)
@@ -141,8 +142,8 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("Candidate metadata",population.html)
         self.assertIn("Pending review",population.html)
         self.assertIn("Edition history unavailable until release integrity is verified.",population.html)
-        self.assertIn("Earlier years through 1999 and annual observations from 2026 onward are not admitted",population.html)
-        self.assertEqual({a["data-edition"] for a in population.named("button") if "data-edition" in a},{"historical","annual","censusbase2025"})
+        self.assertIn("1920–1999 remains held; years before 1872 and annual observations from 2026 onward are not admitted",population.html)
+        self.assertEqual({a["data-edition"] for a in population.named("button") if "data-edition" in a},{"historical","annual","censusbase2025","precensus1872"})
         self.assertIn("edition-selector",population.ids)
         self.assertNotIn("chart-data",pages[""].ids)
         self.assertNotIn("edition-timeline",pages[""].ids)
@@ -164,6 +165,9 @@ class StaticSiteTests(unittest.TestCase):
                 ("censusbase2025-state.mjs","javascript"),("censusbase2025-index.json","application/json"),
                 ("releases/population-censusbase-2025-v1/manifest.json","application/json"),
                 ("releases/population-censusbase-2025-v1/facts.json","application/json"),
+                ("precensus1872-state.mjs","javascript"),("precensus1872-index.json","application/json"),
+                ("releases/population-precensus-1872-v1/manifest.json","application/json"),
+                ("releases/population-precensus-1872-v1/facts.json","application/json"),
                 ("releases/population-history-ja-corrected-v1/manifest.json","application/json"),
                 ("releases/population-history-ja-corrected-v1/facts.json","application/json"),
                 ("releases/population-totals-v1/manifest.json","application/json"),
