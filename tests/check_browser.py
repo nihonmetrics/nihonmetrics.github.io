@@ -58,12 +58,12 @@ class BrowserTests(unittest.TestCase):
     def assert_verified(self):
         self.page.locator('[data-edition="annual"]').click()
         expect(self.page.locator("#release-status")).to_contain_text("v1")
-        expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+        expect(self.page.locator("#chart-data .point-list button")).to_have_count(4)
         expect(self.page.locator("#table-data tbody tr")).to_have_count(4)
-        self.assertEqual(self.page.locator("#table-data tbody td").all_text_contents(),
+        self.assertEqual(self.page.locator("#table-data tbody td[data-value]").all_text_contents(),
                          ["125,502,000","124,947,000","124,352,000","123,802,000"])
-        self.assertEqual(self.page.locator("#chart-data li strong").all_text_contents(),
-                         ["125,502,000","124,947,000","124,352,000","123,802,000"])
+        self.assertEqual(self.page.locator("#chart-data .point-list button").evaluate_all("(items)=>items.map(x=>Number(x.dataset.value))"),
+                         [125502000,124947000,124352000,123802000])
         for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
             expect(self.page.locator(f'#download-formats a[href$="/{name}"]')).to_have_attribute(
                 "href","https://github.com/nihonmetrics/demographics/releases/download/population-totals-v1/"+name)
@@ -332,7 +332,7 @@ class BrowserTests(unittest.TestCase):
             expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
             self.assert_no_data()
             self.page.locator('[data-edition="annual"]').click()
-            expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+            expect(self.page.locator("#chart-data .point-list button")).to_have_count(4)
             expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
             self.page.locator('[data-edition="historical"]').click()
             self.assert_no_data()
@@ -435,7 +435,7 @@ class BrowserTests(unittest.TestCase):
             expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
             expect(self.page.locator("#edition-archive a[href*='population-censusbase-2025-v1']")).to_have_count(0)
             self.page.locator('[data-edition="annual"]').click()
-            expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+            expect(self.page.locator("#chart-data .point-list button")).to_have_count(4)
             self.page.locator('[data-edition="censusbase2025"]').click()
             self.assert_no_data()
             self.page.unroute(pattern)
@@ -533,7 +533,7 @@ class BrowserTests(unittest.TestCase):
             expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
             expect(self.page.locator("#edition-archive a[href*='population-precensus-1872-v1']")).to_have_count(0)
             self.page.locator('[data-edition="annual"]').click()
-            expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+            expect(self.page.locator("#chart-data .point-list button")).to_have_count(4)
             self.page.locator('[data-edition="censusbase2025"]').click()
             expect(self.page.locator("#chart-data .point-list button")).to_have_count(1)
             self.page.locator('[data-edition="precensus1872"]').click()
@@ -555,6 +555,140 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator(".download-formats")).to_contain_text("Not available")
         expect(page.locator("noscript")).to_have_count(1)
         context.close()
+
+    def assert_selection(self, tag, start, end, selected):
+        facts=json.loads((public/"releases"/tag/"facts.json").read_text())
+        rows=[f for f in facts if start<=f["period_id"]<=end]
+        observation=next(f for f in rows if f["period_id"]==selected)
+        expect(self.page.locator("#research-overview")).to_be_visible()
+        expect(self.page.locator("#selected-value")).to_have_attribute("data-value",str(observation["value"]))
+        expect(self.page.locator("#selected-value")).to_have_attribute("data-period",selected)
+        expect(self.page.locator("#selected-context")).to_contain_text(observation["reference_date"])
+        expect(self.page.locator("#selected-source")).to_contain_text(observation["source_locator"])
+        expect(self.page.locator("#coverage-count")).to_contain_text(str(len(facts))+" admitted observation")
+        expect(self.page.locator("#coverage-count")).to_contain_text(str(len(rows))+" shown")
+        expect(self.page.locator("#range-from")).to_have_value(start)
+        expect(self.page.locator("#range-to")).to_have_value(end)
+        expect(self.page.locator("#selected-year")).to_have_value(selected)
+        expect(self.page.locator("#coverage-strip [aria-current=true]")).to_have_attribute("data-period",selected)
+        expect(self.page.locator("#coverage-strip .coverage-marker")).to_have_count(len(facts))
+        points=self.page.locator("#chart-data .point-list button")
+        self.assertEqual(points.evaluate_all("(xs)=>xs.map(x=>[x.dataset.period,+x.dataset.value])"),
+                         [[f["period_id"],f["value"]] for f in rows])
+        expect(self.page.locator("#chart-data button[aria-pressed=true]")).to_have_attribute("data-period",selected)
+        table=self.page.locator("#table-data tbody tr")
+        self.assertEqual(table.evaluate_all("(xs)=>xs.map(x=>[x.dataset.period,+x.querySelector('[data-value]').dataset.value,x.querySelector('.source-cell').textContent])"),
+                         [[f["period_id"],f["value"],f["source_locator"]] for f in rows])
+        expect(self.page.locator("#table-data tr.selected-row")).to_have_attribute("data-period",selected)
+        expect(self.page.locator("#download-formats a")).to_have_count(4)
+        for file in ("manifest.json","facts.json","facts.csv.gz","facts.parquet"):
+            expect(self.page.locator(f'#download-formats a[href$="/{file}"]')).to_have_attribute(
+                "href","https://github.com/nihonmetrics/demographics/releases/download/"+tag+"/"+file)
+        expect(self.page.locator('[data-i18n="downloadDescription"]')).to_contain_text("filters affect the display only")
+        self.assert_no_overflow()
+        self.assertEqual(self.errors,[])
+
+    def test_shared_range_point_table_url_back_forward_and_locale(self):
+        self.open()
+        tag="population-history-ja-corrected-v1"
+        self.assert_selection(tag,"2000","2024","2024")
+        self.page.locator("#range-from").select_option("2018")
+        self.page.locator("#range-to").select_option("2021")
+        self.assert_selection(tag,"2018","2021","2021")
+        point=self.page.locator('#chart-data button[data-period="2020"]')
+        point.focus();self.page.keyboard.press("Enter")
+        expect(point).to_be_focused()
+        self.assert_selection(tag,"2018","2021","2020")
+        self.page.locator('[data-view="table"]').click()
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        row=self.page.locator('#table-data tr[data-period="2018"] button')
+        row.focus();self.page.keyboard.press("Space")
+        expect(row).to_be_focused()
+        self.assert_selection(tag,"2018","2021","2018")
+        shared=self.page.url
+        self.assertIn("edition=historical&from=2018&to=2021&year=2018&view=table",shared)
+        self.page.go_back(wait_until="networkidle")
+        self.assert_selection(tag,"2018","2021","2020")
+        self.page.go_forward(wait_until="networkidle")
+        self.assert_selection(tag,"2018","2021","2018")
+        self.page.reload(wait_until="networkidle")
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        self.assert_selection(tag,"2018","2021","2018")
+        self.page.locator('[data-language="ja"]').click()
+        self.assert_selection(tag,"2018","2021","2018")
+        expect(self.page.locator("#selected-definition")).to_have_attribute("lang","ja")
+        for lang in ("zh","ko"):
+            self.page.locator(f'[data-language="{lang}"]').click()
+            expect(self.page.locator("#selected-definition")).to_have_attribute("lang","en")
+            self.assert_selection(tag,"2018","2021","2018")
+        self.assertEqual(self.page.url,shared)
+        self.page.locator('[data-edition="annual"]').click()
+        self.assert_selection("population-totals-v1","2021","2024","2024")
+        self.page.locator('#reset-explore').click()
+        expect(self.page.locator("#chart-panel")).to_be_visible()
+        self.assert_selection("population-totals-v1","2021","2024","2024")
+
+    def test_pre_census_range_native_metadata_mobile_and_explore_further(self):
+        self.page.set_viewport_size({"width":320,"height":750})
+        self.open("datasets/population/?edition=precensus1872&from=1872&to=1873&year=1872&view=chart")
+        tag="population-precensus-1872-v1"
+        self.assert_selection(tag,"1872","1873","1872")
+        expect(self.page.locator("#selected-context")).to_contain_text("1872-03-08")
+        expect(self.page.locator("#selected-source")).to_contain_text("明治5年")
+        expect(self.page.locator("#chart-data .precensus-boundaries li")).to_have_count(2)
+        expect(self.page.locator("#edition-timeline li")).to_have_count(48)
+        self.page.locator("#selected-year").select_option("1873")
+        self.assert_selection(tag,"1872","1873","1873")
+        expect(self.page.locator("#selected-context")).to_contain_text("First solar January 1")
+        summary=self.page.locator("#explore-further summary")
+        summary.focus();self.page.keyboard.press("Enter")
+        expect(summary).to_be_focused()
+        expect(self.page.locator("#explore-further .further-grid")).to_be_visible()
+        expect(self.page.locator("#explore-further")).to_contain_text("No approved temporal comparisons")
+        expect(self.page.locator("#explore-further")).to_contain_text("not age, sex or prefecture observations")
+        self.assert_no_overflow()
+        self.shot("dashboard-precensus-filter-mobile.png")
+        self.page.locator('[data-view="table"]').click()
+        self.assert_selection(tag,"1872","1873","1873")
+        self.assert_no_overflow()
+
+    def test_invalid_url_selection_denied_then_explicit_recovery(self):
+        for query in ("?edition=historical&year=1999","?edition=annual&from=2024&to=2021",
+                      "?edition=censusbase2025&year=2024","?edition=historical&year=2020&year=2021",
+                      "?edition=historical&view=other"):
+            self.open("datasets/population/"+query)
+            expect(self.page.locator("#selection-error")).to_be_visible()
+            expect(self.page.locator("#filter-empty")).to_be_visible()
+            expect(self.page.locator("#research-overview")).to_be_hidden()
+            expect(self.page.locator("#chart-data button[data-value],#table-data tbody tr")).to_have_count(0)
+            # Verified full-edition links are independent of display filters.
+            expect(self.page.locator("#download-formats a")).to_have_count(4)
+            self.page.locator("#recover-explore").click()
+            expect(self.page.locator("#selection-error")).to_be_hidden()
+            expect(self.page.locator("#research-overview")).to_be_visible()
+        for query in ("?edition=not-admitted","?edition=annual&edition=historical"):
+            self.open("datasets/population/"+query)
+            expect(self.page.locator("#selection-error")).to_contain_text("Unknown or ambiguous")
+            self.assert_no_data()
+            self.page.locator('[data-edition="censusbase2025"]').click()
+            self.assert_selection("population-censusbase-2025-v1","2025","2025","2025")
+            expect(self.page.locator("#range-from")).to_be_disabled()
+            expect(self.page.locator("#selected-year")).to_be_disabled()
+        self.assertEqual(self.errors,[])
+
+    def test_filtered_missing_asset_isolated_and_no_stale_overview(self):
+        self.page.route("**/releases/population-history-ja-corrected-v1/facts.json",
+                        lambda route:route.fulfill(status=404,body="missing"))
+        self.open("datasets/population/?edition=historical&from=2021&to=2024&year=2023&view=table")
+        expect(self.page.locator("#research-overview")).to_be_hidden()
+        expect(self.page.locator("#explore-controls")).to_be_hidden()
+        self.assert_no_data()
+        self.page.locator('[data-edition="annual"]').click()
+        self.assert_selection("population-totals-v1","2021","2024","2024")
+        self.page.locator('[data-edition="historical"]').click()
+        expect(self.page.locator("#research-overview")).to_be_hidden()
+        self.assert_no_data()
+        self.assertEqual(self.errors,[])
 
 
 if __name__ == "__main__":

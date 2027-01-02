@@ -3,6 +3,7 @@ import * as annual from "./release-state.mjs";
 import * as historical from "./history-state.mjs";
 import * as censusbase2025 from "./censusbase2025-state.mjs";
 import * as precensus1872 from "./precensus1872-state.mjs";
+import {readExplore, resolveExplore, exploreSearch, yearPosition} from "./explore-state.mjs";
 
 const languages = ["en", "ja", "zh", "ko"];
 const normalize = (text) => text.normalize("NFKC").toLocaleLowerCase().trim();
@@ -17,8 +18,10 @@ const availabilityNote = dom.getElementById("availability-note");
 let language = "en";
 const editions = {historical, annual, censusbase2025, precensus1872};
 const verified = {historical:null, annual:null, censusbase2025:null, precensus1872:null};
-let selected = "historical";
 const onPopulation = !!dom.getElementById("chart-data");
+let explore = readExplore(onPopulation ? location.search : "");
+let selected = explore.edition;
+let activeSelection = null;
 const entry = () => onPopulation ? selected : Object.keys(editions).find(key=>verified[key]) || "historical";
 const regions = [dom.querySelector(".status-brief"), dom.querySelector(".dataset-card.featured"), dom.querySelector(".population")].filter(Boolean);
 const datasetLanguage = () => language === "ja" ? "ja" : "en";
@@ -44,7 +47,7 @@ const preLabel = f => preLabels[preKind(f)];
 const artifactNames=["facts.csv.gz","facts.parquet","facts.json","manifest.json"];
 
 function renderStatus() {
-  const name=entry(), release=verified[name], config=editions[name], hist=name==="historical", single=name==="censusbase2025", pre=name==="precensus1872", hasBoundary=hist||single||pre;
+  const name=entry(), release=verified[name], config=editions[name] || historical, hist=name==="historical", single=name==="censusbase2025", pre=name==="precensus1872";
   const {BASE,PINS,TAG,DATASET}=config;
   const copy=MESSAGES[datasetLanguage()];
   for (const status of dom.querySelectorAll("[data-release-status]")) {
@@ -60,6 +63,15 @@ function renderStatus() {
   const genericSources=dom.querySelector(".source-links");
   if(genericSources)genericSources.hidden=pre;
   if(!release){
+    activeSelection=null;
+    if(onPopulation){
+      clearSelectionDisplay();
+      for(const id of ["research-overview","explore-controls","explore-further","filter-empty"])el(id).hidden=true;
+      el("selection-error").hidden=selected!==null;
+      el("selection-error").textContent="Unknown or ambiguous source edition. Choose one of the verified editions above.";
+      el("view-controls").hidden=true;
+      syncView("chart");
+    }
     for(const id of ["status-title","estimates-title","population-title"]){
       const target=el(id);if(target) target.textContent=copy[target.dataset.i18n];
     }
@@ -77,7 +89,6 @@ function renderStatus() {
   }
   const {manifest,facts}=release, semantic=manifest.semantic, locale=datasetLanguage();
   const localized=semantic.localized[locale];
-  const period=semantic.fields.find(f=>f.id===DATASET+".period").localized[locale];
   const title=localized.label;
   for (const id of ["status-title","estimates-title","population-title"]) if (el(id)) el(id).textContent=title;
   const description=dom.querySelector('[data-i18n="populationDescription"]');
@@ -91,52 +102,10 @@ function renderStatus() {
   setCopy('[data-i18n="stageReview"]',"Source rights, quality and EN/JA display reviewed");
   setCopy('[data-i18n="stageRelease"]',"Immutable release published");
   setCopy('[data-i18n="metadataNote"]',"Version 1 · "+editionLabel(name));
-  setCopy('[data-i18n="downloadDescription"]',"Same immutable release as chart and table; source-specific data rights apply.");
+  setCopy('[data-i18n="downloadDescription"]',"Full immutable edition; filters affect the display only. Source-specific data rights apply. Same version as chart and table.");
   for (const marker of dom.querySelectorAll(".stage-marker")) marker.className="stage-marker identified";
   if (!onPopulation) return;
-  el("chart-empty").hidden=true;el("table-empty").hidden=true;
-  const chart=el("chart-data"),tablePanel=el("table-data");
-  chart.hidden=false;tablePanel.hidden=false;
-  chart.replaceChildren();tablePanel.replaceChildren();
-  const figure=node("figure",null,{class:"population-chart",role:"group","aria-label":title});
-  figure.append(node("figcaption",title));
-  if(pre) renderPreCensusPoints(figure,facts,manifest);
-  else if(single) renderCensusPoint(figure,facts[0]);
-  else if(hist) renderPoints(figure,facts);
-  else {
-    const scale=Math.ceil(Math.max(...facts.map(f=>f.value))/10000000)*10000000;
-    figure.append(english("p","Persons · bars start at zero; scale ends at "+format(scale)+"."));
-    const bars=node("ol",null,{class:"population-bars"});
-    for (const f of facts) {
-      const item=node("li",null);
-      const row=node("div",null,{class:"bar-label"});
-      row.append(node("span",f.period_id),node("strong",format(f.value)));
-      const track=node("div",null,{class:"bar-track","aria-hidden":"true"});
-      const bar=node("span",null,{class:"bar-fill"});
-      bar.style.width=(100*f.value/scale)+"%";track.append(bar);
-      item.append(row,track); bars.append(item);
-    }
-    figure.append(bars,english("p","October 1 each year · source precision 1,000 persons; no other years included."));
-  }
-  chart.append(figure);
-  const table=node("table",null,{class:"population-table"});
-  table.append(node("caption",title));
-  const head=node("thead",null),hrow=node("tr",null);
-  hrow.append(node("th",period.label,{scope:"col"}),node("th",title,{scope:"col"}));
-  if(hasBoundary){hrow.append(english("th",pre?"Source date / method":"Observation and boundary"));hrow.lastElementChild.scope="col";}
-  head.append(hrow);table.append(head);
-  const tbody=node("tbody",null);
-  for(const f of facts){
-    const tr=node("tr",null,{"data-period":f.period_id});
-    tr.append(node("th",f.reference_date,{scope:"row"}),node("td",format(f.value),{"data-value":String(f.value)}));
-    if(pre){
-      tr.firstElementChild.setAttribute("data-reference-date",f.reference_date);
-      tr.firstElementChild.append(node("small",f.original_year_token,{class:"native-year",lang:"ja","data-native-year":f.original_year_token}));
-      tr.append(english("td",preLabel(f)));
-    }else if(hasBoundary)tr.append(english("td",boundaryLabel(f)));
-    tbody.append(tr);
-  }
-  table.append(tbody);tablePanel.append(table,english("p","Persons; source precision 1,000 persons."));
+  renderExploration(name,release);
   el("download-formats").replaceChildren(...artifactNames.map(file=>{
     const a=link(file,BASE+file);a.className="format download-link";a.title="SHA-256 "+PINS[file];return a;
   }));
@@ -185,107 +154,250 @@ function renderStatus() {
   renderHistory(name,manifest,facts);
 }
 
-function renderPreCensusPoints(figure,facts,manifest){
-  // Literal admitted point values only; reference-year positions, not an
-  // elapsed-time scale or a line; calendar and territorial boundaries explicit.
-  const value=f=>f.value/1000;
-  const step=10000, lower=Math.floor(Math.min(...facts.map(value))/step)*step,
-    upper=Math.ceil(Math.max(...facts.map(value))/step)*step;
-  figure.append(english("p","Japanese nationals in historical Japan proper · territorial equivalence is not established. Not modern total population."));
-  figure.append(english("p","Thousand persons · axis starts at "+format(lower)+", not zero. Individual reference-year points only; no line, inferred growth or comparison."));
+// The only mutable state is a selection within one already verified release.
+function syncView(view){
+  for(const button of el("view-controls").querySelectorAll("button"))
+    button.setAttribute("aria-pressed",String(button.dataset.view===view));
+  el("chart-panel").hidden=view!=="chart";
+  el("table-panel").hidden=view!=="table";
+  if(view==="chart") revealSelectedPoint();
+}
+function clearSelectionDisplay(){
+  for(const id of ["selected-value","selected-definition","selected-context","selected-source","coverage-bounds","coverage-count","coverage-status","coverage-strip","range-from","range-to","selected-year"])
+    el(id).replaceChildren();
+  delete el("selected-value").dataset.value;
+  delete el("selected-value").dataset.period;
+}
+function revealSelectedPoint(){
+  const scroller=el("chart-data")?.querySelector(".point-scroll");
+  const point=scroller?.querySelector('button[aria-pressed="true"]');
+  if(!point||!scroller.clientWidth)return;
+  const rect=point.getBoundingClientRect(), viewport=scroller.getBoundingClientRect();
+  if(rect.left<viewport.left+12||rect.right>viewport.right-12)
+    scroller.scrollLeft+=rect.left-viewport.left-(scroller.clientWidth-rect.width)/2;
+}
+function methodLabel(name,f){
+  return name==="precensus1872"?preLabel(f):name==="annual"?"Original annual edition":boundaryLabel(f);
+}
+function pointKind(name,f){
+  return name==="precensus1872"?preKind(f):name==="annual"?"none":f.methodology_boundary;
+}
+function fillYears(id,years,value){
+  const control=el(id);
+  control.replaceChildren(...years.map(y=>node("option",y,{value:y})));
+  control.value=value;
+  control.disabled=years.length===1;
+}
+function writeExplore(next,selection){
+  explore=next;selected=next.edition;
+  const query=selection?exploreSearch(selected,selection):new URLSearchParams({edition:selected,view:next.view}).toString();
+  const url=new URL(location.href);
+  // Canonical selection keys only; never forward untrusted query strings.
+  url.search=query;
+  if(url.href!==location.href)history.pushState(null,"",url);
+}
+function chooseEdition(edition){
+  if(!Object.hasOwn(editions,edition)||(edition===selected&&activeSelection))return;
+  const next={edition,from:null,to:null,year:null,view:activeSelection?.view || "chart",invalid:false};
+  writeExplore(next,resolveExplore(next,verified[edition]?.facts));
+  renderStatus();
+}
+function resetExplore(){
+  if(!selected||!verified[selected])return;
+  const next={edition:selected,from:null,to:null,year:null,view:"chart",invalid:false};
+  writeExplore(next,resolveExplore(next,verified[selected].facts));
+  renderExploration(selected,verified[selected]);
+  el("selected-year").disabled ? el("reset-explore").focus() : el("selected-year").focus();
+}
+function chooseObservation(year){
+  if(!activeSelection)return;
+  const next={edition:selected,from:activeSelection.from,to:activeSelection.to,year,view:activeSelection.view,invalid:false};
+  const resolved=resolveExplore(next,verified[selected]?.facts);
+  if(!resolved)return;
+  writeExplore(next,resolved);activeSelection=resolved;
+  updateObservation(selected,verified[selected],resolved);
+}
+function changeRange(){
+  if(!activeSelection)return;
+  const from=el("range-from").value,to=el("range-to").value;
+  // When narrowing the range, select the last admitted reference year if
+  // the previous selection is excluded; never map an invalid URL to a row.
+  const year=activeSelection.year>=from&&activeSelection.year<=to?activeSelection.year:null;
+  const next={edition:selected,from,to,year,view:activeSelection.view,invalid:false};
+  const resolved=resolveExplore(next,verified[selected]?.facts);
+  if(!resolved)return;
+  writeExplore({...next,year:resolved.year},resolved);
+  renderExploration(selected,verified[selected]);
+}
+function updateObservation(name,release,selection){
+  const f=selection.observation, source=release.manifest.semantic.sources.find(s=>s.id===f.source_id);
+  const pre=name==="precensus1872";
+  const definition=release.manifest.semantic.localized[datasetLanguage()];
+  el("selected-value").textContent=format(f.value);
+  el("selected-value").dataset.value=String(f.value);
+  el("selected-value").dataset.period=f.period_id;
+  el("selected-definition").textContent=definition.label;
+  el("selected-definition").lang=datasetLanguage();
+  el("selected-context").textContent=f.reference_date+" · "+format(f.precision_persons)+"-person source precision · "+methodLabel(name,f);
+  const sourceLine=el("selected-source");
+  sourceLine.replaceChildren(link("Source · "+source.released,source.source_url),node("span"," · "+source.id+" · "+f.source_locator));
+  if(pre) sourceLine.append(node("span"," · "),node("span",f.original_year_token,{lang:"ja"}));
+  el("selected-year").value=selection.year;
+  for(const point of el("chart-data").querySelectorAll("button[data-period]"))
+    point.setAttribute("aria-pressed",String(point.dataset.period===selection.year));
+  for(const row of el("table-data").querySelectorAll("tr[data-period]")){
+    const pressed=row.dataset.period===selection.year;
+    row.classList.toggle("selected-row",pressed);
+    row.querySelector("button").setAttribute("aria-pressed",String(pressed));
+  }
+  for(const marker of el("coverage-strip").children){
+    const selected=marker.dataset.period===selection.year;
+    marker.classList.toggle("selected-period",selected);
+    if(selected)marker.setAttribute("aria-current","true");else marker.removeAttribute("aria-current");
+  }
+  const readout=el("chart-data").querySelector(".point-readout");
+  if(readout)readout.textContent=pointLabel(name,f);
+  revealSelectedPoint();
+}
+function renderExploration(name,release){
+  const {manifest,facts}=release;
+  const locale=datasetLanguage(),semantic=manifest.semantic;
+  const title=semantic.localized[locale].label;
+  const period=semantic.fields.find(f=>f.id===editions[name].DATASET+".period").localized[locale];
+  const pre=name==="precensus1872",hasBoundary=name!=="annual";
+  const chart=el("chart-data"),tablePanel=el("table-data");
+  chart.replaceChildren();tablePanel.replaceChildren();
+  el("chart-empty").hidden=true;el("table-empty").hidden=true;
+  activeSelection=resolveExplore(explore,facts);
+  const valid=!!activeSelection;
+  for(const id of ["research-overview","explore-controls","explore-further","view-controls"])el(id).hidden=!valid;
+  el("selection-error").hidden=valid;
+  el("selection-error").textContent="Invalid or unavailable reference-year selection. No observation is substituted.";
+  el("filter-empty").hidden=valid;
+  chart.hidden=!valid;tablePanel.hidden=!valid;
+  if(!valid){clearSelectionDisplay();el("chart-panel").hidden=true;el("table-panel").hidden=true;return;}
+  const selection=activeSelection, {rows,years,from,to,year,view}=selection;
+  fillYears("range-from",years.filter(y=>y<=to),from);
+  fillYears("range-to",years.filter(y=>y>=from),to);
+  fillYears("selected-year",rows.map(f=>f.period_id),year);
+  syncView(view);
+  const cov=semantic.coverage;
+  el("coverage-bounds").textContent=cov.earliest===cov.latest?cov.earliest:cov.earliest+"–"+cov.latest;
+  el("coverage-count").textContent=facts.length+" admitted observation"+(facts.length===1?"":"s")+" · "+rows.length+" shown";
+  el("coverage-status").textContent=(cov.gaps.length?cov.gaps.length+" recorded gap entries · ":"No recorded gaps within this edition · ")+cov.breaks.length+" recorded boundary "+(cov.breaks.length===1?"entry":"entries")+". Other years are not implied.";
+  const strip=el("coverage-strip");strip.replaceChildren();
+  const admittedByYear=new Map(facts.map(f=>[f.period_id,f]));
+  // One cell per reference year in declared coverage; absent rows remain
+  // empty markers, not observations. Exact release validators currently
+  // admit only editions with contiguous reference-year IDs.
+  for(let y=Number(cov.earliest);y<=Number(cov.latest);y++){
+    const id=String(y), f=admittedByYear.get(id);
+    const boundary=cov.breaks.some(b=>b.period===id);
+    const kind=f?pointKind(name,f):"not-admitted";
+    const within=id>=from&&id<=to;
+    const label=id+" · "+(f?methodLabel(name,f):"No admitted observation")+(boundary?" · recorded boundary":"")+" · "+(within?"in selected range":"outside selected range");
+    const marker=node("span",null,{class:"coverage-marker "+kind+(boundary?" recorded-boundary":"")+(within?"":" outside-range"),role:"listitem","aria-label":label,title:label,"data-period":id});
+    marker.append(node("span",label,{class:"coverage-description"}));strip.append(marker);
+  }
+  el("coverage-legend").textContent="Each marker is a reference year. Square or outlined: recorded boundary or reconstruction method · muted: outside selected range · dashed: no admitted row. See the full timeline for source definitions.";
+  const figure=node("figure",null,{class:"population-chart",role:"group","aria-label":title});
+  figure.append(node("figcaption",title,{lang:locale}));
+  renderObservationPoints(figure,name,rows,facts,manifest);
+  chart.append(figure);
+  const table=node("table",null,{class:"population-table"});
+  table.append(node("caption",title,{lang:locale}));
+  const head=node("thead",null),hrow=node("tr",null);
+  hrow.append(node("th",period.label,{scope:"col",lang:locale}),node("th",title,{scope:"col",lang:locale}));
+  hrow.append(node("th","Source locator",{scope:"col",lang:"en"}));
+  if(hasBoundary)hrow.append(node("th",pre?"Source date / method":"Observation and boundary",{scope:"col",lang:"en"}));
+  head.append(hrow);table.append(head);
+  const tbody=node("tbody",null);
+  for(const f of rows){
+    const tr=node("tr",null,{"data-period":f.period_id});
+    const th=node("th",null,{scope:"row","data-reference-date":f.reference_date});
+    const button=node("button",f.reference_date,{type:"button",class:"row-select","aria-label":"Select observation "+f.reference_date});
+    button.addEventListener("click",()=>chooseObservation(f.period_id));
+    th.append(button);
+    if(pre)th.append(node("small",f.original_year_token,{class:"native-year",lang:"ja","data-native-year":f.original_year_token}));
+    tr.append(th,node("td",format(f.value),{"data-value":String(f.value)}),node("td",f.source_locator,{class:"source-cell",lang:"en"}));
+    if(hasBoundary)tr.append(english("td",methodLabel(name,f)));
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  const tableScroll=node("div",null,{class:"table-scroll",tabindex:"0",role:"region","aria-label":"Scrollable exact observation table"});
+  tableScroll.append(table);tablePanel.append(tableScroll,english("p","Persons; source precision 1,000 persons. Only the selected reference-year range is displayed."));
+  updateObservation(name,release,selection);
+}
+function pointLabel(name,f){
+  const pre=name==="precensus1872",single=name==="censusbase2025";
+  return f.reference_date+" · "+(pre?f.original_year_token+" · ":"")+
+    (pre||single?format(f.value/1000)+" thousand persons":format(f.value)+" persons")+" · "+methodLabel(name,f);
+}
+function renderObservationPoints(figure,name,rows,full,manifest){
+  const pre=name==="precensus1872",single=name==="censusbase2025",annualEdition=name==="annual";
+  const value=f=>pre||single?f.value/1000:f.value;
+  // Axis bounds computed for layout only, fixed to the full admitted edition
+  // when changing range. No maximum/peak or comparison is displayed.
+  const step=pre||single?10000:5000000;
+  const lower=single||annualEdition?0:Math.floor(Math.min(...full.map(value))/step)*step;
+  const upper=Math.max(lower+step,Math.ceil(Math.max(...full.map(value))/step)*step);
+  if(pre)figure.append(english("p","Japanese nationals in historical Japan proper · territorial equivalence is not established. Not modern total population."));
+  figure.append(english("p",pre?"Thousand persons · axis starts at "+format(lower)+", not zero. Individual reference-year points only; no line, inferred growth or comparison.":
+    single?"Thousand persons · zero-based axis · one observation; no line, trend or growth rate.":
+    annualEdition?"Persons · zero-based axis · individual original annual-edition observations; no line or comparison.":
+    "October 1 · persons · axis starts at "+format(lower)+", not zero. Individual observations; no lines across census/estimate boundaries."));
   const legend=node("div",null,{class:"points-legend",lang:"en"});
-  for(const [kind,label] of Object.entries(preLabels)){
+  const kinds=pre?Object.entries(preLabels):single?[["new_census_base","New final Census-base benchmark"]]:annualEdition?[["none","Original annual edition"]]:[["census_benchmark","Census benchmark"],["estimate_transition","Estimate transition"],["none","Estimate"]];
+  for(const [kind,label] of kinds){
     const item=node("span",null);item.append(node("i",null,{class:"point-mark "+kind,"aria-hidden":"true"}),node("span",label));legend.append(item);
   }
   figure.append(legend);
-  const annotations=node("ul",null,{class:"precensus-boundaries",lang:"en"});
-  for(const b of manifest.boundaries) {
-    const item=node("li",null);item.append(node("strong",b.period_id+" · "+b.reference_date),node("span",b.reason));annotations.append(item);
+  const start=rows[0].period_id,end=rows.at(-1).period_id;
+  const boundaries=manifest.semantic.coverage.breaks.filter(b=>b.period>=start&&b.period<=end);
+  if(boundaries.length){
+    const annotations=node("details",null,{class:"boundary-notes"});
+    // Keep the historical calendar/method markers inspectable without
+    // covering the point chart; pre-census explanatory cards stay open.
+    if(pre)annotations.open=true;
+    annotations.append(node("summary","Recorded boundaries in this range ("+boundaries.length+")"));
+    const items=node("ul",null,{class:pre?"precensus-boundaries":"boundary-list",lang:"en"});
+    for(const b of boundaries){
+      const f=rows.find(f=>f.period_id===b.period);
+      const item=node("li",null);item.append(node("strong",b.period+(f?" · "+f.reference_date:"")),node("span",b.reason));items.append(item);
+    }
+    annotations.append(items);figure.append(annotations);
   }
-  figure.append(annotations,english("p","Scroll the plot horizontally on narrow screens; Tab through every observation or use Table for the exact data."));
-  const scroller=node("div",null,{class:"precensus-scroll",tabindex:"0",role:"region","aria-label":"Scrollable pre-census point chart"});
-  const chart=node("div",null,{class:"point-chart precensus-chart",lang:"en"});
+  const scroller=node("div",null,{class:"point-scroll"+(pre?" precensus-scroll":""),tabindex:"0",role:"region","aria-label":"Scrollable reference-year point chart"});
+  const chart=node("div",null,{class:"point-chart"+(single?" singleton-chart":pre?" precensus-chart":""),lang:"en"});
+  chart.style.minWidth=Math.max(240,(Number(end)-Number(start)+1)*26+64)+"px";
   const axis=node("div",null,{class:"point-axis","aria-hidden":"true"});
-  for(const v of [upper,(upper+lower)/2,lower])axis.append(node("span",format(v)));
-  const plot=node("div",null,{class:"point-plot"}),list=node("ol",null,{class:"point-list","aria-label":"48 individual reference-year observations; focus for exact date, original year token, value and method"});
-  const readout=english("p","Focus or select a point for the source date, native year token, exact value and method.");readout.className="point-readout";readout.setAttribute("role","status");
-  facts.forEach((f,i)=>{
-    const pos=i/(facts.length-1)*100,li=node("li",null,{class:"point-item"});
-    li.style.left=pos+"%";li.style.bottom=((value(f)-lower)/(upper-lower)*100)+"%";
-    const label=f.reference_date+" · "+f.original_year_token+" · "+format(value(f))+" thousand persons · "+preLabel(f);
-    const point=node("button",null,{type:"button",class:"point-mark "+preKind(f),"aria-label":label,title:label,
-      "data-period":f.period_id,"data-value":String(f.value),"data-thousand-persons":String(value(f)),
-      "data-boundary":f.methodology_boundary,"data-reference-date":f.reference_date,"data-native-year":f.original_year_token});
+  for(const v of [upper,(upper+lower)/2,lower])axis.append(node("span",pre||single?format(v):String(v/1000000)+"m"));
+  const plot=node("div",null,{class:"point-plot"}),list=node("ol",null,{class:"point-list","aria-label":"Individual reference-year observations; focus for exact value, activate to select"});
+  const readout=english("p","Focus or select an observation for the exact value and date.");readout.className="point-readout";readout.setAttribute("role","status");
+  for(const f of rows){
+    const li=node("li",null,{class:"point-item"});
+    li.style.left=yearPosition(f.period_id,start,end)+"%";
+    li.style.bottom=((value(f)-lower)/(upper-lower)*100)+"%";
+    const label=pointLabel(name,f);
+    const point=node("button",null,{type:"button",class:"point-mark "+pointKind(name,f),"aria-label":label,title:label,
+      "data-period":f.period_id,"data-value":String(f.value),"data-thousand-persons":String(f.value/1000),
+      "data-boundary":f.methodology_boundary || "none","data-reference-date":f.reference_date});
+    if(pre)point.dataset.nativeYear=f.original_year_token;
     const show=()=>{readout.textContent=label;};
-    point.addEventListener("focus",show);point.addEventListener("click",show);point.addEventListener("pointerenter",show);
+    point.addEventListener("focus",show);point.addEventListener("pointerenter",show);
+    point.addEventListener("click",()=>chooseObservation(f.period_id));
     li.append(point);list.append(li);
-  });
+  }
   plot.append(list);
   const years=node("div",null,{class:"point-years","aria-hidden":"true"});
-  // Calendar-reform years are separately visible in the boundary cards above.
-  for(const f of facts.filter(f=>["1872","1880","1890","1899","1910","1919"].includes(f.period_id))){
-    const tick=node("span",f.period_id);tick.style.left=((Number(f.period_id)-1872)/47*100)+"%";years.append(tick);
+  const interval=Math.max(1,Math.ceil((Number(end)-Number(start))/7));
+  for(const f of rows.filter(f=>f.period_id===start||f.period_id===end||(Number(f.period_id)-Number(start))%interval===0)){
+    const tick=node("span",f.period_id);tick.style.left=yearPosition(f.period_id,start,end)+"%";years.append(tick);
   }
   const column=node("div",null,{class:"point-column"});column.append(plot,years);chart.append(axis,column);scroller.append(chart);
-  figure.append(scroller,readout,english("p","Original precision: 1,000 persons. 1920 January 1 and sex columns excluded as diagnostics; not missing official records."));
+  figure.append(scroller,readout,english("p","Source precision: 1,000 persons. Points are positioned by reference year, not elapsed days. Scroll on narrow screens or use Table for exact values. No comparison or interpolation."));
+  if(pre)figure.append(english("p","1920 January 1 and sex columns excluded as diagnostics; not missing official records."));
 }
-
-function renderCensusPoint(figure,f){
-  // Exactly one point, with a zero-based axis in source-scale thousands.
-  // Do not call the multi-point renderer: there is no interval or growth.
-  const value=f.value/1000, upper=Math.ceil(value/10000)*10000;
-  const label=f.reference_date+" · "+format(value)+" thousand persons · "+boundaryLabel(f);
-  figure.append(english("p","Thousand persons · zero-based axis · one observation; no line, trend or growth rate."));
-  const chart=node("div",null,{class:"point-chart singleton-chart",lang:"en"});
-  const axis=node("div",null,{class:"point-axis","aria-hidden":"true"});
-  for(const tick of [upper,upper/2,0])axis.append(node("span",format(tick)));
-  const plot=node("div",null,{class:"point-plot"});
-  const list=node("ol",null,{class:"point-list","aria-label":"Single annual 2025 benchmark; focus for exact value"});
-  const li=node("li",null,{class:"point-item"});
-  li.style.left="50%";li.style.bottom=(value/upper*100)+"%";
-  const point=node("button",null,{type:"button",class:"point-mark new_census_base","aria-label":label,title:label,
-    "data-period":f.period_id,"data-value":String(f.value),"data-thousand-persons":String(value),"data-boundary":f.methodology_boundary});
-  const readout=english("p",label);readout.className="point-readout";readout.setAttribute("role","status");
-  const show=()=>{readout.textContent=label;};
-  point.addEventListener("focus",show);point.addEventListener("click",show);
-  li.append(point);list.append(li);plot.append(list);
-  const tick=node("span",f.period_id);tick.style.left="50%";
-  const years=node("div",null,{class:"point-years","aria-hidden":"true"});years.append(tick);
-  const column=node("div",null,{class:"point-column"});column.append(plot,years);chart.append(axis,column);
-  figure.append(chart,readout,english("p","Source precision: 1,000 persons. The Table and immutable downloads retain the same quantity in persons."));
-}
-
-function renderPoints(figure,facts){
-  // Point positions only; no connected lines, interpolated values, trend, or metric.
-  const lower=Math.floor(Math.min(...facts.map(f=>f.value))/5000000)*5000000;
-  const upper=Math.ceil(Math.max(...facts.map(f=>f.value))/5000000)*5000000;
-  figure.append(english("p","October 1 · persons · axis starts at "+format(lower)+", not zero. Individual observations; no lines across census/estimate boundaries."));
-  const legend=node("div",null,{class:"points-legend",lang:"en"});
-  for(const [kind,label] of [["census_benchmark","Census benchmark"],["estimate_transition","Estimate transition"],["none","Estimate"]]){
-    const item=node("span",null);item.append(node("i",null,{class:"point-mark "+kind,"aria-hidden":"true"}),node("span",label));legend.append(item);
-  }
-  figure.append(legend);
-  const chart=node("div",null,{class:"point-chart"}),axis=node("div",null,{class:"point-axis","aria-hidden":"true"});
-  for(const v of [upper,(upper+lower)/2,lower])axis.append(node("span",String(v/1000000)+"m"));
-  const plot=node("div",null,{class:"point-plot"}),list=node("ol",null,{class:"point-list","aria-label":"Annual observations, focus a point for exact value"});
-  const readout=english("p","Focus or select a point for its year, exact value and observation type.");readout.className="point-readout";readout.setAttribute("role","status");
-  facts.forEach((f,i)=>{
-    const li=node("li",null,{class:"point-item"});
-    li.style.left=(i/(facts.length-1)*100)+"%";li.style.bottom=((f.value-lower)/(upper-lower)*100)+"%";
-    const label=f.period_id+" · "+format(f.value)+" persons · "+boundaryLabel(f);
-    const point=node("button",null,{type:"button",class:"point-mark "+f.methodology_boundary,"aria-label":label,title:label,"data-period":f.period_id,"data-value":String(f.value),"data-boundary":f.methodology_boundary});
-    const show=()=>{readout.textContent=label;};point.addEventListener("focus",show);point.addEventListener("click",show);point.addEventListener("pointerenter",show);
-    li.append(point);list.append(li);
-  });
-  plot.append(list);
-  const ticks=node("div",null,{class:"point-years","aria-hidden":"true"});
-  for(const f of facts.filter((f,i)=>i%5===0||i===facts.length-1)){
-    const tick=node("span",f.period_id);tick.style.left=((Number(f.period_id)-Number(facts[0].period_id))/(facts.length-1)*100)+"%";ticks.append(tick);
-  }
-  const column=node("div",null,{class:"point-column"});column.append(plot,ticks);chart.append(axis,column);
-  figure.append(chart,readout,english("p","Source precision: 1,000 persons. Use Table for all exact values and boundary labels."));
-}
-
 function renderHistory(name,manifest,facts){
   const timeline=el("edition-timeline"),archive=el("edition-archive");
   if(!timeline||!archive)return;
@@ -372,16 +484,26 @@ languageGroup.addEventListener("click", event => {
 query?.addEventListener("input", filterCards);
 const viewControls = dom.getElementById("view-controls");
 viewControls?.addEventListener("click", event => {
-  const button = event.target.closest("button[data-view]");
-  if (!button || !["chart","table"].includes(button.dataset.view)) return;
-  for (const other of viewControls.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
-  dom.getElementById("chart-panel").hidden = button.dataset.view !== "chart";
-  dom.getElementById("table-panel").hidden = button.dataset.view !== "table";
+  const button=event.target.closest("button[data-view]");
+  if(!button||!activeSelection||!["chart","table"].includes(button.dataset.view))return;
+  const next={edition:selected,from:activeSelection.from,to:activeSelection.to,year:activeSelection.year,view:button.dataset.view,invalid:false};
+  const resolved=resolveExplore(next,verified[selected]?.facts);
+  if(!resolved)return;
+  writeExplore(next,resolved);activeSelection=resolved;syncView(next.view);
 });
+if(onPopulation){
+  el("range-from").addEventListener("change",changeRange);
+  el("range-to").addEventListener("change",changeRange);
+  el("selected-year").addEventListener("change",event=>chooseObservation(event.target.value));
+  el("reset-explore").addEventListener("click",resetExplore);
+  el("recover-explore").addEventListener("click",resetExplore);
+  window.addEventListener("popstate",()=>{
+    explore=readExplore(location.search);selected=explore.edition;renderStatus();
+  });
+}
 
 languageGroup.hidden = false;
 if (el("search-controls")) el("search-controls").hidden=false;
-if (viewControls) viewControls.hidden=false;
 let initialLanguage="en";
 try { const saved=sessionStorage.getItem("nihonmetrics-language"); if(hasLanguage(saved)) initialLanguage=saved; } catch {}
 renderLanguage(initialLanguage);
@@ -415,7 +537,7 @@ if(editionSelector){
   editionSelector.addEventListener("click",event=>{
     const button=event.target.closest("button[data-edition]");
     if(!button||!Object.hasOwn(editions,button.dataset.edition))return;
-    selected=button.dataset.edition;renderStatus();
+    chooseEdition(button.dataset.edition);
   });
 }
 if (!redirectLegacy() && dom.querySelector("[data-release-status]")) Promise.all(

@@ -374,3 +374,70 @@ html:not([lang="en"]) h1 { font-size: clamp(2.75rem, 5.7vw, 4.9rem); line-height
 .precensus-timeline li[data-kind="solar-date"]::before {border-radius:0;background:var(--canvas);border-color:var(--red);}
 .precensus-timeline li[data-kind="backward-estimate"]::before {background:var(--canvas);border-color:var(--navy);}
 .native-year {display:block;font-size:.75em;font-weight:400;color:var(--muted);}
+
+/* Research dashboard: literal selection, coverage and progressive disclosure. */
+.research-overview {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:1rem;margin-bottom:1.2rem;}
+.observation-card,.coverage-card {min-width:0;padding:clamp(1rem,2vw,1.5rem);background:var(--canvas);border:1px solid var(--line);}
+.observation-card {border-top:3px solid var(--navy);}
+.coverage-card {border-top:3px solid var(--red);}
+.research-label {font-size:.76rem;text-transform:uppercase;letter-spacing:.075em;color:var(--muted);font-weight:750;margin:0 0 .55rem;}
+.observation-number {display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem;font-variant-numeric:tabular-nums;}
+.observation-number strong {font-size:clamp(1.8rem,4.3vw,3.5rem);line-height:1.15;letter-spacing:-.045em;color:var(--navy);}
+.observation-number span {color:var(--muted);font-size:.86rem;}
+.selected-definition {font-weight:700;color:var(--navy);}
+.observation-card p:not(.research-label),.coverage-card p:not(.research-label) {margin:.45rem 0;font-size:.86rem;overflow-wrap:anywhere;}
+#selected-context,#selected-source,#coverage-status {color:var(--muted);}
+.coverage-bounds {font-size:clamp(1.6rem,3vw,2.25rem);font-variant-numeric:tabular-nums;letter-spacing:-.025em;}
+.coverage-card .text-link {display:inline-block;margin-top:.45rem;font-size:.85rem;font-weight:700;}
+.explore-controls {padding:1rem clamp(1rem,2.5vw,2rem);border-bottom:1px solid var(--line);background:var(--paper);}
+.year-controls {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:.65rem;}
+.year-controls label {font-weight:700;font-size:.8rem;min-width:0;}
+.year-controls select,.year-controls button,#recover-explore {font:inherit;font-size:.9rem;min-height:44px;border:1px solid var(--line);border-radius:3px;background:var(--canvas);color:var(--navy);padding:.55rem .65rem;}
+.year-controls select {display:block;width:100%;margin-top:.3rem;}
+.year-controls button,#recover-explore {cursor:pointer;font-weight:700;}
+.year-controls select:disabled {opacity:1;color:var(--muted);}
+.filter-help {font-size:.78rem;color:var(--muted);margin:.65rem 0;}
+.coverage-strip {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:.4rem 2px;}
+.coverage-marker {width:11px;height:14px;background:var(--navy);border:1px solid var(--navy);border-radius:2px;flex:none;}
+.coverage-marker.census_benchmark,.coverage-marker.new_census_base,.coverage-marker.lunar-date {background:var(--red);border:2px solid var(--navy);border-radius:0;}
+.coverage-marker.estimate_transition,.coverage-marker.solar-date,.coverage-marker.method-change {background:var(--canvas);border:2px solid var(--navy);border-radius:0;}
+.coverage-marker.backward-estimate {background:var(--canvas);}
+.coverage-marker.outside-range {background:var(--line);border-color:var(--muted);opacity:.65;}
+.coverage-marker.not-admitted {border:1px dashed var(--muted);background:transparent;}
+.coverage-marker.selected-period {outline:2px solid var(--red);outline-offset:2px;}
+.selection-error {padding:.8rem 1rem;border-left:4px solid var(--red);background:var(--soft-red);color:var(--red-ink);font-weight:700;font-size:.88rem;}
+.point-scroll,.table-scroll {overflow-x:auto;max-width:100%;padding:.4rem .7rem .5rem;scrollbar-color:var(--muted) var(--canvas);}
+.population .workspace-panel,.population .release-view {min-width:0;}
+.point-scroll .point-chart {grid-template-columns:3.4rem minmax(0,1fr);min-width:0;margin:1rem 12px .6rem 0;}
+.point-scroll .precensus-chart,.point-scroll .singleton-chart {grid-template-columns:3.9rem minmax(0,1fr);}
+.point-scroll .point-years span {display:block!important;}
+.point-item button {width:16px;height:16px;position:relative;}
+.point-item button::after {content:"";position:absolute;inset:-4px;}
+.point-item button[aria-pressed="true"] {outline:2px solid var(--red);outline-offset:4px;z-index:2;}
+.point-item button:focus-visible {outline:3px solid var(--navy);outline-offset:5px;z-index:3;}
+.point-item:has(button[aria-pressed="true"]),.point-item:focus-within {z-index:2;}
+.boundary-notes {margin:.9rem 0;border:1px solid var(--line);padding:.55rem .7rem;background:var(--paper);font-size:.82rem;}
+.boundary-notes summary {cursor:pointer;font-weight:700;color:var(--navy);}
+.boundary-list {padding-left:1.15rem;}
+.boundary-list li {margin:.7rem 0;}
+.boundary-list strong,.boundary-list span {display:block;}
+.boundary-list span {color:var(--muted);}
+.population-table {min-width:400px;}
+.table-scroll {padding:.2rem;}
+.population-table .source-cell {font-size:.77rem;text-align:left;overflow-wrap:anywhere;}
+.row-select {background:transparent;border:0;color:var(--navy);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:.5rem .15rem;min-height:44px;text-align:left;}
+.selected-row {background:var(--soft-red);}
+.row-select[aria-pressed="true"] {font-weight:800;border-left:3px solid var(--red);padding-left:.3rem;}
+.explore-further {margin-top:1.2rem;border:1px solid var(--line);background:var(--canvas);}
+.explore-further summary {padding:1rem 1.2rem;cursor:pointer;font-weight:750;color:var(--navy);min-height:44px;}
+.explore-further summary span:first-child {font-size:1.12rem;}
+.further-state {margin-left:.6rem;font-weight:500;font-size:.83rem;color:var(--muted);}
+.further-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:0 1.2rem 1.2rem;}
+.further-grid article {border-top:1px solid var(--line);padding-top:.9rem;}
+.further-grid h3 {font-size:1rem;margin:0;}
+.further-grid p {color:var(--muted);font-size:.88rem;margin:.4rem 0;}
+@media(max-width:800px){.research-overview {grid-template-columns:1fr;gap:.65rem;}.year-controls {grid-template-columns:repeat(2,minmax(0,1fr));}.further-grid {grid-template-columns:1fr;}}
+@media(max-width:460px){.year-controls {gap:.55rem;}.observation-number strong {font-size:clamp(1.8rem,8vw,2.6rem);}.point-scroll .point-chart {margin-right:10px;}.further-state {display:block;margin-left:1rem;}.point-scroll .point-axis,.point-scroll .point-plot {height:220px;}}
+.coverage-marker.recorded-boundary {border-radius:0;border-width:2px;}
+.coverage-marker.none.recorded-boundary {background:var(--canvas);}
+.coverage-description {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}

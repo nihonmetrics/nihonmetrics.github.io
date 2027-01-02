@@ -122,7 +122,7 @@ class StaticSiteTests(unittest.TestCase):
             self.assertIn("JavaScript is disabled.",page.html)
         self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}, {
             *(p+"index.html" for p in paths),
-            "style.css","logo.svg","app.mjs","messages.mjs","release-state.mjs","release-index.json",
+            "style.css","logo.svg","app.mjs","messages.mjs","explore-state.mjs","release-state.mjs","release-index.json",
             "history-state.mjs","history-index.json","releases/population-history-ja-corrected-v1/manifest.json","releases/population-history-ja-corrected-v1/facts.json",
             "releases/population-totals-v1/manifest.json","releases/population-totals-v1/facts.json",
             "censusbase2025-state.mjs","censusbase2025-index.json","releases/population-censusbase-2025-v1/manifest.json","releases/population-censusbase-2025-v1/facts.json",
@@ -159,7 +159,7 @@ class StaticSiteTests(unittest.TestCase):
             base=f"http://127.0.0.1:{server.server_port}/"
             for path,mime in (
                 *((p,"text/html") for p in paths),("style.css","text/css"),("app.mjs","javascript"),
-                ("messages.mjs","javascript"),("release-state.mjs","javascript"),
+                ("messages.mjs","javascript"),("explore-state.mjs","javascript"),("release-state.mjs","javascript"),
                 ("release-index.json","application/json"),("logo.svg","image/svg+xml"),
                 ("history-state.mjs","javascript"),("history-index.json","application/json"),
                 ("censusbase2025-state.mjs","javascript"),("censusbase2025-index.json","application/json"),
