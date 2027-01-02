@@ -109,3 +109,49 @@ for(const file of ["history-index.json","manifest.json","facts.json"]){
     });
   }
 }
+
+import { readRelease as readCensusbase2025, PINS as censusPins, BASE as censusBase } from "../public/censusbase2025-state.mjs";
+const censusFetcher=async (url,options)=>{
+  assert.equal(options.credentials,"same-origin");assert.equal(options.redirect,"error");assert.equal(options.cache,"no-store");
+  const path=url.href.slice(root.href.length);
+  assert.ok(["censusbase2025-index.json","releases/population-censusbase-2025-v1/manifest.json","releases/population-censusbase-2025-v1/facts.json"].includes(path));
+  return {ok:true,arrayBuffer:async()=>fs.readFileSync(url)};
+};
+test("2025 exact singleton, new Census base, no comparisons, notice only and EN/JA targets",async()=>{
+  const r=await readCensusbase2025(censusFetcher);
+  assert.ok(r);assert.equal(r.facts.length,1);
+  const f=r.facts[0];
+  assert.deepEqual([f.period_id,f.reference_date,f.value,f.precision_persons,f.source_locator,f.methodology_boundary],
+    ["2025","2025-10-01",122973000,1000,"第１表!J19","new_census_base"]);
+  assert.equal(f.value/1000,122973);
+  assert.equal(r.manifest.boundaries.length,1);
+  assert.equal(r.manifest.artifacts["facts.csv.gz"].sha256,censusPins["facts.csv.gz"]);
+  assert.equal(r.manifest.artifacts["facts.parquet"].sha256,censusPins["facts.parquet"]);
+  assert.deepEqual(r.manifest.comparison_policy,{automatic_comparisons:false,cross_boundary_comparisons:false,cross_edition_comparisons:false,cross_series_comparisons:false,display_points_only:true,joins:[]});
+  assert.deepEqual(r.manifest.language_policy.review_required_languages,["en","ja"]);
+  assert.deepEqual(r.manifest.language_policy.unreviewed_languages,["zh","ko"]);
+  assert.equal(r.manifest.revision_notice.status,"announced_in_bulletin_not_admitted");
+  assert.equal(r.manifest.revision_notice.correction_release_date,null);
+  assert.equal(censusBase,"https://github.com/nihonmetrics/demographics/releases/download/population-censusbase-2025-v1/");
+  const old=await readRelease(fetcher),history=await readHistorical(historicalFetcher);
+  assert.equal(old.facts.length,4);assert.equal(history.facts.length,25);
+  assert.equal(new Set([r.manifest.dataset_id,old.manifest.dataset_id,history.manifest.dataset_id]).size,3);
+});
+for(const file of ["censusbase2025-index.json","manifest.json","facts.json"]){
+  for(const failure of ["404","malformed","tampered","offline","wrong edition"]){
+    test("2025 denies "+file+" "+failure,async()=>{
+      const result=await readCensusbase2025(async(url,opt)=>{
+        if(!url.pathname.endsWith(file))return censusFetcher(url,opt);
+        if(failure==="404")return {ok:false};
+        if(failure==="offline")throw Error("network");
+        if(failure==="malformed")return {ok:true,arrayBuffer:async()=>Buffer.from("invalid")};
+        if(failure==="wrong edition"){
+          const old=file==="censusbase2025-index.json"?"history-index.json":"releases/population-history-ja-corrected-v1/"+file;
+          return {ok:true,arrayBuffer:async()=>fs.readFileSync(new URL(old,root))};
+        }
+        const bytes=fs.readFileSync(url);bytes[0]^=1;return {ok:true,arrayBuffer:async()=>bytes};
+      });
+      assert.equal(result,null);
+    });
+  }
+}

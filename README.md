@@ -3,7 +3,8 @@
 Independent public-interest Japanese statistics portal, not a government
 service. First published cohort: national all-age, both-sex October 1
 Population Estimates, 2021–2024, selected original annual editions; separate
-2000–2024 historical Table 2 cohort published April 14, 2025.
+2000–2024 historical Table 2 cohort published April 14, 2025; and a distinct
+October 1, 2025 final Census-base annual benchmark published November 20, 2026.
 
 ## Preview and checks
 
@@ -17,7 +18,7 @@ validation run the same integrity checks plus `VERIFY_UPSTREAM=1`; this
 redownloads the exact immutable manifest, JSON, CSV.gz and Parquet, verifies
 source release identity, tag, immutability, checksums, sizes and mirror
 parity, then runs the production verifier for each downloaded bundle at
-core commit `11f747b4ab8013830a67536be84b841ae2150b25`. Browser tests exercise catalog search, locale fallback, keyboard,
+core commit `70b6fd277c7f416887f2a1929b829a00c7e13983`. Browser tests exercise catalog search, locale fallback, keyboard,
 responsive 320/390px, actual official chart/table values and download URLs,
 missing/corrupt manifest/JSON/index and no-JavaScript failure modes.
 
@@ -81,10 +82,11 @@ projections (fallback EN for ZH/KO).
 
 The population page defaults to the newly published historical edition.
 The edition selector retains the exact separately reviewed original
-2021–2024 view; switching does not splice, align, or recalculate data.
+2021–2024 view and the distinct 2025 Census-base one-point view; switching
+does not splice, align, or recalculate data.
 Each selected edition has its own registry, manifest, facts, source
 citations, chart, accessible table and versioned downloads. A failed
-selected edition withholds its data and links (the other separately
+selected edition withholds its data and links (another separately
 verified edition may be selected explicitly). Chart points are literal
 observations; no line, interpolation, growth, derived metric or automatic
 comparison is authorized. Distinct point shapes and text mark all five
@@ -101,8 +103,8 @@ separate source vintage, shows the exact source and expanded methodology
 evidence by reference year, and provides all four versioned downloads.
 The annual original view and unreviewed locale fallback are unchanged.
 Previously approved historical EN/JA semantic projections are used,
-with editorial interface descriptions marked as draft. Earlier 1920–1999
-and newer 2025+ require separate official-source/review work (#16);
+with editorial interface descriptions marked as draft. Earlier years through 1999
+and annual observations from 2026 onward require separate official-source/review work (#16);
 not admitted here is not evidence of missing official records. This
 is a bounded #33 population pilot, not the full generalized lineage
 and missingness model for arbitrary dimensions, automated refresh,
@@ -116,3 +118,39 @@ the small set as the short-lived **responsive-site-review** artifact
 for review. Pages validation compares exact deployed route, JS, CSS,
 brand and release mirror bytes; the live browser job exercises the
 new routes, all legacy redirects, locale, keyboard and error paths.
+
+
+## 2025 Census-base edition — Refs #16 / #33
+
+The new selection is the exact [immutable 2025 annual Table 1 release](https://github.com/nihonmetrics/demographics/releases/tag/population-censusbase-2025-v1)
+from Statistics Bureau/e-Stat catalog file 000040526742, published November
+20, 2026. Registry SHA-256
+`f12d1e912d5574bb55fe157089e0209ee636f2045747f0921df761285ab6c46b`.
+Manifest SHA-256
+`09fbcc2b910d956f4b6a86561017453dbdb510aad2ab9f401a8308181e1ac055`.
+Only exact registry/manifest/JSON bytes are mirrored. CI and Pages validate
+all four public assets, pin exact release identity and tag, and run the
+production Census-base validator against the admitted core revision. No
+raw inputs or private review notes are copied.
+
+The chart displays the singleton in thousand persons, one zero-based point
+with an accessible exact value and no line. The table and downloads retain
+the equivalent count in persons without added precision. The original
+source precision is 1,000 persons; the label and definition come from the
+exact EN/JA reviewed targets, with honest EN fallback for ZH/KO. October 1
+is the reference date, not the publication date. The new final Census-base
+point is not the exact enumeration, a monthly or provisional estimate,
+or a comparable endpoint of a 2020-base edition. No cross-base change,
+growth, join or interpolation is calculated. The December 2026 bulletin
+notice of monthly correction for November 2020–September 2025 is notice only:
+no correction publication date specified, no admitted revised series or
+2026 annual substitute. The selected edition timeline and archive preserve
+all three distinct versions, and an integrity failure withholds any
+selected edition values and links without mutating other editions.
+
+The existing historical default, annual view, navigation and static routes
+are preserved. Browser checks exercise desktop/mobile/320px display,
+keyboard edition and point controls, source and methodology disclosure,
+all reviewed-language/fallback modes, round-trip selection of all three
+editions and corruption isolation. #16 and #33 remain open for earlier
+historical cohorts and broader generalized lineage.

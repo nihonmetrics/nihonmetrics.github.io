@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nihonmetrics/nihonmetrics
-          ref: 11f747b4ab8013830a67536be84b841ae2150b25
+          ref: 70b6fd277c7f416887f2a1929b829a00c7e13983
           path: .core
           persist-credentials: false
       - uses: actions/setup-python@v5
