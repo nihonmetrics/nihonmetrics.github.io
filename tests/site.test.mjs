@@ -201,3 +201,46 @@ for(const file of ["precensus1872-index.json","manifest.json","facts.json"]){
     });
   }
 }
+
+// Presentation state uses synthetic fixtures, never creates or admits data.
+import {readExplore, resolveExplore, exploreSearch, yearPosition} from "../public/explore-state.mjs";
+const mockRow=(period,value)=>Object.freeze({period_id:period,reference_date:period+"-10-01",
+  value,state:"observed",unit:"person",precision_persons:1000,dataset_id:"synthetic.test",data_version:"1"});
+const mockRows=Object.freeze([mockRow("1900",1000),mockRow("1902",2000),mockRow("1903",1000)]);
+test("synthetic selection uses exact admitted rows, latest period not largest value",()=>{
+  const r=resolveExplore(readExplore(""),mockRows);
+  assert.equal(r.year,"1903");assert.equal(r.observation,mockRows[2]);assert.equal(r.rows.length,3);
+  assert.deepEqual(r.years,["1900","1902","1903"]);
+  assert.equal(yearPosition("1902","1900","1903"),2/3*100);
+  assert.equal(yearPosition("1903","1903","1903"),50);
+});
+test("synthetic ranged selection preserves literal row identity and canonical sharing",()=>{
+  const r=resolveExplore(readExplore("?edition=annual&from=1902&to=1903&year=1902&view=table"),mockRows);
+  assert.equal(r.observation,mockRows[1]);assert.deepEqual(r.rows,mockRows.slice(1));
+  assert.deepEqual(resolveExplore(readExplore(exploreSearch("annual",r)),mockRows),r);
+});
+for(const query of ["?edition=other","?edition=historical&edition=annual","?from=1901",
+  "?to=1901","?year=1901","?from=1903&to=1900","?from=1902&year=1900",
+  "?year=1900&year=1902","?view=unknown","?view=chart&view=table","?year=01900",
+  "?year=","?from=1904","?from=%3Cscript%3E"]){
+  test("synthetic invalid link denied: "+query,()=>assert.equal(resolveExplore(readExplore(query),mockRows),null));
+}
+for(const [name,rows] of [
+  ["empty",[]],["missing",null],["duplicate",[mockRows[0],mockRows[0]]],["unsorted",[mockRows[1],mockRows[0]]],
+  ["suppressed",[{...mockRows[0],state:"suppressed",value:null}]],
+  ["unknown",[{...mockRows[0],state:"unknown"}]],
+  ["missing value",[{...mockRows[0],state:"missing",value:null}]],
+  ["zero",[{...mockRows[0],value:0}]],["precision drift",[{...mockRows[0],value:1001}]],
+  ["noninteger",[{...mockRows[0],value:1000.1}]],["wrong unit",[{...mockRows[0],unit:"households"}]],
+  ["mixed dataset",[mockRows[0],{...mockRows[1],dataset_id:"synthetic.other"}]],
+  ["mixed version",[mockRows[0],{...mockRows[1],data_version:"2"}]],
+  ["wrong reference year",[{...mockRows[0],reference_date:"1901-01-01"}]]
+]){
+  test("synthetic invalid rows denied: "+name,()=>assert.equal(resolveExplore(readExplore(""),rows),null));
+}
+test("synthetic singleton and gap keep only observed point positions",()=>{
+  const r=resolveExplore(readExplore("?edition=censusbase2025"),[mockRows[0]]);
+  assert.equal(r.from,"1900");assert.equal(r.to,"1900");assert.equal(r.observation,mockRows[0]);
+  assert.throws(()=>yearPosition("1900","1902","1903"));
+  assert.throws(()=>exploreSearch("other",r));
+});

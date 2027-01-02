@@ -187,3 +187,14 @@ in English. On small screens only the plot and long timeline can scroll;
 each point and disclosure can be focused by keyboard. The other three
 editions are unaffected by corruption of this selection. #16/#33 remain
 open for 1920–1999 held cohorts and wider lineage work.
+
+
+### Population research exploration (#23)
+
+The [dashboard design and interaction contract](docs/POPULATION-DASHBOARD.md)
+documents the presentation-only range/point/table selection and progressive
+analysis availability. Share a selection using the immutable edition key and
+exact admitted reference-year query parameters. The existing full-edition
+download links, source definitions, manifest pins and archive are unchanged.
+No comparisons, derived population metrics or new source editions are admitted
+by the interface.
