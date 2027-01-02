@@ -1,5 +1,6 @@
 """Required site-checks entry point. Dependency-free Python + Node built-ins."""
 import json
+import hashlib
 import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -23,15 +24,27 @@ approved_sources = {
     "https://www.stat.go.jp/english/data/jinsui/1.html",
     "https://www.stat.go.jp/data/jinsui/2.html#2",
     "https://www.stat.go.jp/data/jinsui/1.html",
+    "https://www.e-stat.go.jp/stat-search/files?page=1&layout=dataset&toukei=00200524&tstat=000000090001&cycle=7&tclass1=000001011679&stat_infid=000032191042&toukei_kind=6&tclass2val=0",
 }
 core = "https://github.com/nihonmetrics/nihonmetrics"
 domain = "https://github.com/nihonmetrics/demographics"
 publisher = "https://github.com/nihonmetrics/nihonmetrics.github.io"
+core_evidence = core + "/blob/8b9ebf9af324cb9aa489cdd215e83df9825c6b21/docs/"
+publisher_evidence = publisher + "/blob/5db83c97f8176d140b12e4be9263a60a826e1841/"
 project_links = {
     core, domain, publisher, core + "/issues", core + "/blob/main/CONTRIBUTING.md",
     *(core + f"/issues/{n}" for n in (3,9,11,12,23,30,33)),
     publisher + "/blob/main/LICENSE", publisher + "/pull/5",
-    publisher + "/blob/main/.github/workflows/ci.yml", publisher + "/blob/main/.github/workflows/pages.yml",
+    publisher_evidence + ".github/workflows/ci.yml", publisher_evidence + ".github/workflows/pages.yml",
+    publisher_evidence + "tests/check_release.py",
+    publisher + "/actions/runs/53299135530/job/165061101621",
+    *(core_evidence + name for name in ("FEDERATION.md", "PUBLIC-AGGREGATE.md", "RIGHTS.md",
+      "SEMANTIC-REGISTRY.md", "SEMANTIC-REGISTRY.md#localization-and-review", "COMPARABILITY.md",
+      "PUBLICATION-CALENDAR.md", "PUBLICATION-TRANSPORT.md", "POPULATION-METRIC-PACK.md")),
+    *(core + f"/pull/{n}" for n in (50,51,52)),
+    *(domain + "/releases/tag/" + tag for tag in (
+      "population-history-ja-corrected-v1", "population-censusbase-2025-v1", "population-precensus-1872-v1")),
+    domain + "/actions/runs/53064465575/job/164317326281",
     domain + "/pull/3", domain + "/releases/tag/population-totals-v1",
     domain + "/actions/runs/53064979024/job/164319080209",
     "https://github.com/orgs/nihonmetrics/projects/1/views/1",
@@ -147,6 +160,33 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("edition-selector",population.ids)
         self.assertNotIn("chart-data",pages[""].ids)
         self.assertNotIn("edition-timeline",pages[""].ids)
+
+    def test_engineering_provenance_and_coverage(self):
+        page=pages["methods/"]
+        required={"architecture","release-contract","quality-gates","publication-case","deployment","change-detection","methodology"}
+        self.assertTrue(required <= set(page.ids))
+        jumps={a["href"][1:] for a in page.named("a") if a["href"].startswith("#")}
+        self.assertTrue(required-{"methodology"} <= jumps)
+        self.assertTrue(any(a.get("class")=="engineering-hub" and a.get("lang")=="en" for a in page.named("div")))
+        self.assertEqual(len(page.named("figure")),2)
+        for tag in ("4","74"):
+            self.assertIn(f"<dd>{tag}</dd>",page.html)
+        releases=list((root/"releases").glob("*/facts.json"))
+        self.assertEqual(len(releases),4)
+        years={row["period_id"] for path in releases for row in json.loads(path.read_text())}
+        self.assertEqual(len(years),74)
+        self.assertTrue(all(domain+"/releases/tag/"+path.parent.name in page.html for path in releases))
+        manifest=root/"releases/population-totals-v1/manifest.json"
+        self.assertIn(hashlib.sha256(manifest.read_bytes()).hexdigest(),page.html)
+        for asset in json.loads(manifest.read_text())["artifacts"].values():
+            self.assertIn(asset["sha256"],page.html)
+        for label in ("Manual pilot","Synthetic only","Not activated","official transport is disabled",
+                      "No live origin scheduler","default-deny","not a claim of independent peer review"):
+            self.assertIn(label,page.html)
+        self.assertNotIn("private_staging_evidence",page.html)
+        self.assertNotIn("Sentinel_",page.html)
+        self.assertIn("Failed publication job",page.html)
+        self.assertIn("Successful publication job",page.html)
 
     def test_http_entry_points_assets_and_mime_types(self):
         class QuietHandler(SimpleHTTPRequestHandler):
