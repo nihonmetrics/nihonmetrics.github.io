@@ -5,6 +5,8 @@ service. First published cohort: national all-age, both-sex October 1
 Population Estimates, 2021–2024, selected original annual editions; separate
 2000–2024 historical Table 2 cohort published April 14, 2025; and a distinct
 October 1, 2025 final Census-base annual benchmark published November 20, 2026.
+A separate 1872–1919 pre-census edition covers Japanese nationals in historical
+Japan proper, not modern all-person totals.
 
 ## Preview and checks
 
@@ -103,7 +105,7 @@ separate source vintage, shows the exact source and expanded methodology
 evidence by reference year, and provides all four versioned downloads.
 The annual original view and unreviewed locale fallback are unchanged.
 Previously approved historical EN/JA semantic projections are used,
-with editorial interface descriptions marked as draft. Earlier years through 1999
+with editorial interface descriptions marked as draft. 1920–1999 remains held; years before 1872
 and annual observations from 2026 onward require separate official-source/review work (#16);
 not admitted here is not evidence of missing official records. This
 is a bounded #33 population pilot, not the full generalized lineage
@@ -145,12 +147,43 @@ growth, join or interpolation is calculated. The December 2026 bulletin
 notice of monthly correction for November 2020–September 2025 is notice only:
 no correction publication date specified, no admitted revised series or
 2026 annual substitute. The selected edition timeline and archive preserve
-all three distinct versions, and an integrity failure withholds any
+the distinct versions, and an integrity failure withholds any
 selected edition values and links without mutating other editions.
 
 The existing historical default, annual view, navigation and static routes
 are preserved. Browser checks exercise desktop/mobile/320px display,
 keyboard edition and point controls, source and methodology disclosure,
-all reviewed-language/fallback modes, round-trip selection of all three
+all reviewed-language/fallback modes, round-trip selection of all
 editions and corruption isolation. #16 and #33 remain open for earlier
 historical cohorts and broader generalized lineage.
+
+
+## Pre-census 1872–1919 edition — Refs #16 / #33
+
+The fourth independent selection is [population-precensus-1872-v1](https://github.com/nihonmetrics/demographics/releases/tag/population-precensus-1872-v1),
+Statistics Bureau Japan Statistical Yearbook 2027 (76th) Table 2-1A,
+published November 20, 2026. Only the exact public registry, manifest and
+JSON are mirrored; shared core is pinned to
+`ab121ed5e2091a161db08b7ae4bb5866fe1c378f`, and mandatory CI/Pages download
+all four immutable assets, verify hash, tag, identity and byte parity,
+and replay the public admission verifier. Manifest SHA-256
+`4e3eedbe572e79a36562380f56df69922ef11034a5e09a2a2f75fe0ae5fe6d30`.
+The historical default and all previous edition bytes remain unchanged.
+
+The 48 literal individual points use the original thousand-person scale,
+with a labelled nonzero axis and reference-year positions, not elapsed-time
+or connected measurements. Table values in persons match the exact downloads.
+Every reference date and native year token is accessible in the chart, table
+and 48-entry archive timeline; markers distinguish 1872 lunar January end
+(converted Gregorian March 8), 1873 first solar January 1, and 1899
+forward/backward methodology boundary. The source's 1920 January 1 and sex
+cells are diagnostic only and excluded; no missing-record assertion.
+Historical Japanese nationals in Japan proper are not modern all-person
+population, and territorial equivalence is not established. No automated
+comparisons, cross-edition joins, interpolation or derived change.
+EN/JA label/definition targets are the exact admitted payloads; ZH/KO
+use English fallback with notice. Editorial context remains labelled
+in English. On small screens only the plot and long timeline can scroll;
+each point and disclosure can be focused by keyboard. The other three
+editions are unaffected by corruption of this selection. #16/#33 remain
+open for 1920–1999 held cohorts and wider lineage work.

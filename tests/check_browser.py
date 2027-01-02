@@ -75,7 +75,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#edition-timeline summary span").all_text_contents(),[
             "Original annual edition · 2022-04-15","Original annual edition · 2023-04-12",
             "Original annual edition · 2024-04-12","Original annual edition · 2025-04-14"])
-        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(4)
         self.assertEqual(self.errors, [])
         self.assertTrue(all(url.startswith(self.url) for url in self.requests), self.requests)
 
@@ -283,11 +283,11 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#verified-details")).to_contain_text("2025-04-14")
         expect(self.page.locator("#verified-details")).to_contain_text("1,000 persons")
         expect(self.page.locator("#verified-details")).to_contain_text("No automatic comparisons")
-        expect(self.page.locator("#history")).to_contain_text("Earlier years through 1999 and annual observations from 2026 onward")
+        expect(self.page.locator("#history")).to_contain_text("1920–1999 remains held; years before 1872 and annual observations from 2026 onward")
         for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
             expect(self.page.locator(f'#download-formats a[href$="/{name}"]')).to_have_attribute(
                 "href","https://github.com/nihonmetrics/demographics/releases/download/population-history-ja-corrected-v1/"+name)
-        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(4)
         self.assert_no_overflow()
 
     def test_historical_default_switch_roundtrip_and_mobile_keyboard(self):
@@ -333,7 +333,7 @@ class BrowserTests(unittest.TestCase):
             self.assert_no_data()
             self.page.locator('[data-edition="annual"]').click()
             expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
-            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(2)
+            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
             self.page.locator('[data-edition="historical"]').click()
             self.assert_no_data()
             self.page.unroute(pattern)
@@ -364,7 +364,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator("#verified-details a[href='https://www.stat.go.jp/data/jinsui/pdf/202612.pdf#page=2']")).to_have_count(1)
         expect(self.page.locator("#edition-timeline li")).to_have_count(1)
         expect(self.page.locator("#edition-timeline summary span")).to_have_text("New final Census-base benchmark · 2026-11-20")
-        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(4)
         tag="population-censusbase-2025-v1"
         for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
             expect(self.page.locator(f'#download-formats a[href$="/{name}"]')).to_have_attribute(
@@ -432,11 +432,111 @@ class BrowserTests(unittest.TestCase):
             self.assert_no_data()
             self.page.locator('[data-edition="historical"]').click()
             expect(self.page.locator("#chart-data .point-list button")).to_have_count(25)
-            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(2)
+            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
             expect(self.page.locator("#edition-archive a[href*='population-censusbase-2025-v1']")).to_have_count(0)
             self.page.locator('[data-edition="annual"]').click()
             expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
             self.page.locator('[data-edition="censusbase2025"]').click()
+            self.assert_no_data()
+            self.page.unroute(pattern)
+
+    def assert_precensus1872(self):
+        tag="population-precensus-1872-v1"
+        facts=json.loads((public/"releases"/tag/"facts.json").read_text())
+        manifest=json.loads((public/"releases"/tag/"manifest.json").read_text())
+        expect(self.page.locator('[data-edition="precensus1872"]')).to_have_attribute("aria-pressed","true")
+        expect(self.page.locator("#release-status")).to_contain_text("v1")
+        points=self.page.locator("#chart-data .point-list button")
+        expect(points).to_have_count(48)
+        self.assertEqual(points.evaluate_all("(items)=>items.map(x=>[x.dataset.period,+x.dataset.value,+x.dataset.thousandPersons,x.dataset.referenceDate,x.dataset.nativeYear,x.dataset.boundary])"),
+            [[f["period_id"],f["value"],f["value"]//1000,f["reference_date"],f["original_year_token"],f["methodology_boundary"]] for f in facts])
+        rows=self.page.locator("#table-data tbody tr")
+        expect(rows).to_have_count(48)
+        self.assertEqual(rows.locator("td[data-value]").all_text_contents(),[f'{f["value"]:,}' for f in facts])
+        self.assertEqual(rows.locator("th").evaluate_all("(items)=>items.map(x=>x.dataset.referenceDate)"),[f["reference_date"] for f in facts])
+        self.assertEqual(rows.locator(".native-year").all_text_contents(),[f["original_year_token"] for f in facts])
+        timeline=self.page.locator("#edition-timeline li")
+        expect(timeline).to_have_count(48)
+        self.assertEqual(timeline.evaluate_all("(items)=>items.map(x=>[x.dataset.period,+x.dataset.value,x.dataset.nativeYear,x.dataset.boundary])"),
+            [[f["period_id"],f["value"],f["original_year_token"],f["methodology_boundary"]] for f in facts])
+        for marker,year in (("lunar-date","1872"),("solar-date","1873"),("method-change","1899")):
+            expect(self.page.locator(f"#chart-data button.{marker}")).to_have_count(1)
+            expect(self.page.locator(f'#chart-data button.{marker}')).to_have_attribute("data-period",year)
+            expect(self.page.locator(f'#edition-timeline li[data-kind="{marker}"]')).to_have_count(1)
+        expect(self.page.locator("#chart-data .precensus-boundaries li")).to_have_count(3)
+        expect(self.page.locator("#chart-data")).to_contain_text("territorial equivalence is not established")
+        expect(self.page.locator("#chart-data")).to_contain_text("no line, inferred growth or comparison")
+        expect(self.page.locator("#chart-data svg, #chart-data canvas, #chart-data .population-bars")).to_have_count(0)
+        expect(self.page.locator("#verified-details")).to_contain_text("2026-11-20")
+        expect(self.page.locator("#verified-details")).to_contain_text("C77 (January 1, 1920) and sex columns excluded")
+        expect(self.page.locator("#history")).to_contain_text("1920–1999 remains held")
+        expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(4)
+        for name in ("facts.csv.gz","facts.parquet","facts.json","manifest.json"):
+            a=self.page.locator(f'#download-formats a[href$="/{name}"]')
+            expect(a).to_have_attribute("href","https://github.com/nihonmetrics/demographics/releases/download/"+tag+"/"+name)
+            digest=manifest["artifacts"][name]["sha256"] if name!="manifest.json" else "4e3eedbe572e79a36562380f56df69922ef11034a5e09a2a2f75fe0ae5fe6d30"
+            expect(a).to_have_attribute("title","SHA-256 "+digest)
+        lang=self.page.locator("html").get_attribute("lang")
+        locale="ja" if lang=="ja" else "en"
+        expect(self.page.locator("#population-title")).to_have_text(manifest["semantic"]["localized"][locale]["label"])
+        expect(self.page.locator('[data-i18n="populationDescription"]')).to_have_text(manifest["semantic"]["localized"][locale]["definition"])
+        if lang in ("zh","ko"):
+            expect(self.page.locator("#availability-note")).to_contain_text("English dataset metadata; Chinese/Korean display review pending.")
+        self.assert_no_overflow()
+
+    def test_precensus_selection_exact_points_table_timeline_locales_keyboard_mobile(self):
+        self.open()
+        expect(self.page.locator('[data-edition="historical"]')).to_have_attribute("aria-pressed","true")
+        button=self.page.locator('[data-edition="precensus1872"]')
+        button.focus();self.page.keyboard.press("Enter")
+        expect(button).to_be_focused()
+        self.assert_precensus1872()
+        self.shot("precensus1872-desktop.png")
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assert_precensus1872()
+        last=self.page.locator("#chart-data .point-list button").last
+        last.focus();self.page.keyboard.press("Space")
+        expect(last).to_be_focused()
+        expect(self.page.locator(".point-readout")).to_contain_text("1919-01-01")
+        first=self.page.locator("#chart-data .point-list button").first
+        first.focus();self.page.keyboard.press("Enter")
+        expect(self.page.locator(".point-readout")).to_contain_text("1872-03-08")
+        self.shot("precensus1872-mobile.png")
+        table=self.page.locator('[data-view="table"]')
+        table.focus();self.page.keyboard.press("Enter")
+        expect(self.page.locator("#table-panel")).to_be_visible()
+        summary=self.page.locator('#edition-timeline li[data-period="1899"] summary')
+        summary.focus();self.page.keyboard.press("Enter")
+        expect(self.page.locator('#edition-timeline li[data-period="1899"] details')).to_have_attribute("open","")
+        expect(self.page.locator('#edition-timeline li[data-period="1899"] a')).to_have_attribute("href","https://www.stat.go.jp/data/nenkan/76nenkan/zuhyou/y760201a00.xlsx")
+        self.page.locator('[data-view="chart"]').click()
+        for lang in ("ja","zh","ko","en"):
+            self.page.locator(f'[data-language="{lang}"]').click()
+            self.assert_precensus1872()
+        self.page.set_viewport_size({"width":320,"height":750})
+        self.assert_precensus1872()
+        self.assert_verified();self.assert_historical()
+        self.page.locator('[data-edition="censusbase2025"]').click();self.assert_censusbase2025()
+        button.focus();self.page.keyboard.press("Space");self.assert_precensus1872()
+        self.assertEqual(self.errors,[])
+
+    def test_precensus_corruption_isolated(self):
+        for path in ("precensus1872-index.json","releases/population-precensus-1872-v1/manifest.json","releases/population-precensus-1872-v1/facts.json"):
+            pattern="**/"+path
+            self.page.route(pattern,lambda route:route.fulfill(status=200,body="corrupt",content_type="application/json"))
+            self.open()
+            self.page.locator('[data-edition="precensus1872"]').click()
+            expect(self.page.locator("#release-status")).to_have_text("Release status unavailable")
+            self.assert_no_data()
+            self.page.locator('[data-edition="historical"]').click()
+            expect(self.page.locator("#chart-data .point-list button")).to_have_count(25)
+            expect(self.page.locator("#edition-archive a[href$='/manifest.json']")).to_have_count(3)
+            expect(self.page.locator("#edition-archive a[href*='population-precensus-1872-v1']")).to_have_count(0)
+            self.page.locator('[data-edition="annual"]').click()
+            expect(self.page.locator("#chart-data .population-bars li")).to_have_count(4)
+            self.page.locator('[data-edition="censusbase2025"]').click()
+            expect(self.page.locator("#chart-data .point-list button")).to_have_count(1)
+            self.page.locator('[data-edition="precensus1872"]').click()
             self.assert_no_data()
             self.page.unroute(pattern)
 
